@@ -496,7 +496,7 @@ const DEFAULT_LAYOUT = [
   ['obara','小原小物素材エリア\nその他ゾーン',572,780,214,68], ['daisha','代車管理の在庫',572,882,214,34],
   ['other','ラック',572,916,70,38], ['hasu','端数',642,916,72,38], ['other','棚',714,916,72,38],
   ['line','脱脂ライン',820,576,710,378],
-  ['inBuf','投入バッファ',882,522,72,54], ['outBuf','完成品置き',834,738,54,90],   // 投入はラインの上（リフト側）、完成品置きはラインの左はし
+  ['inBuf','投入バッファ',1188,576,72,54], ['outBuf','完成品置き',828,576,54,90],   // 投入はライン右上の内側（リフトは外から補充）、完成品置きはラインの左上の角
   ['pillar','',526,24,20,20], ['pillar','',1030,34,20,20], ['pillar','',1522,40,20,20],
   ['pillar','',536,566,20,20], ['pillar','',1034,566,20,20], ['pillar','',1516,566,20,20]
 ];
@@ -523,7 +523,7 @@ const mkPickers = () => DEFAULT_PICKERS.map((n,i) => ({id:uid++, kind:'pick', na
 const mkMascots = () => [...DEFAULT_MASCOTS.map((n,i) => ({id:uid++, kind:'man', name:n, c:i, from:DEF_FROM, to:DEF_TO, role:DEFAULT_ROLES[n] || 'patrol'})),
                          ...mkPickers(),
                          ...DEFAULT_LIFTS.map((n,i) => ({id:uid++, kind:'lift', name:n, c:i}))];
-const REV = 5;
+const REV = 6;
 
 let S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV};
 let lang = 'ja', editing = false, selId = null, Z = 1, undoStack = [];
@@ -556,6 +556,13 @@ function migrate() {
     S.mascots.forEach(m => { if (m.kind === 'man' && !m.role) m.role = DEFAULT_ROLES[m.name] || 'patrol'; });
     S.mascots = S.mascots.filter(m => !(m.kind === 'lift' && ['リフト2号','リフト3号'].includes(m.name)));   // 名前を変えていない2号・3号だけ消す
     S.rev = 5;
+  }
+  if (S.rev < 6) {     // rev 6：投入バッファ・完成品置きを新しい場所へ（前の初期位置のままのときだけ）
+    const mv = (cat, ox, oy, a) => { const b = S.blocks.find(b => b.cat === cat && b.x === ox && b.y === oy && b.w === 72 - (cat === 'outBuf' ? 18 : 0));
+      if (b) { b.x = g(a[2]); b.y = g(a[3]); b.w = g(a[2] + a[4]) - b.x; b.h = g(a[3] + a[5]) - b.y; } };
+    mv('inBuf', 882, 522, DEFAULT_LAYOUT.find(a => a[0] === 'inBuf'));
+    mv('outBuf', 828, 738, DEFAULT_LAYOUT.find(a => a[0] === 'outBuf'));
+    S.rev = 6;
   }
 }
 if ((S.rev || 0) < REV) { migrate(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
@@ -868,7 +875,7 @@ function cvCtx() {
     inB:S.blocks.find(b => b.cat === 'inBuf'), outB:S.blocks.find(b => b.cat === 'outBuf'), A:S.blocks.find(b => b.cat === 'shipArea')});
   c.lane = S.blocks.find(b => /出荷レーン/.test(b.label || '')) || S.blocks.find(b => b.cat === 'shipFin') || S.blocks.find(b => b.cat === 'stockFin');
   // 投入はバッファの真下（上の辺）、取出しは完成品置きの横（左の辺）、脱脂がおわるのは下の辺のまん中
-  c.dIn = clamp((c.inB ? c.inB.x + c.inB.w / 2 : r.x0 + tw * .15) - r.x0, 12, tw - 12);
+  c.dIn = clamp((c.inB ? c.inB.x + c.inB.w + 48 : r.x0 + tw * .15) - r.x0, 12, tw - 12);   // 投入はバッファの右どなり
   c.dOut = tw + rh + tw + clamp(r.y1 - (c.outB ? c.outB.y + c.outB.h / 2 : (r.y0 + r.y1) / 2), 12, rh - 12);
   c.dDone = tw + rh + tw / 2;
   c.ok = !!(c.inB && c.outB);
@@ -962,23 +969,25 @@ function cvRelease(p) {                                  // 持ち場をはな�
   if (p.carry === 'fin') CV.out = Math.min(OUT_CAP, CV.out + 1);
   p.carry = null; p.fsm = null; p.st = null;
 }
-const OFFS = [0, 34, -34, 68];
+const OFFS = [0, 34, -34, 68], OUT_TOP = [0, 60, 120, 150];   // 取出し：1人目は左の辺、2人目からは上の辺の左側
 function tickRole(p, m, now, dt, c, idx) {
   if (p.fsm !== m.role) { cvRelease(p); p.fsm = m.role; absStart(p, c.L); }
   const r = c.r, off = OFFS[idx % OFFS.length];
   if (m.role === 'in') {                                 // 投入：バッファから素材をとる → ハンガーに掛ける
-    const bufPt = [clamp(c.inB.x + c.inB.w / 2, c.L.x + 30, c.L.x + c.L.w - 30) + off, c.L.y + 16];
-    const hangPt = [cvPt(c, c.dIn)[0] + off, r.y0 - 3];
+    const io = Math.abs(off);                             // 投入担当はバッファの右に並ぶ
+    const bufPt = [c.inB.x + c.inB.w + 10 + io * .5, Math.min(c.inB.y + c.inB.h + 4, r.y0 - 3)];
+    const hangPt = [cvPt(c, c.dIn)[0] + io, r.y0 - 3];
     if (!p.st) p.st = 'toBuf';
     if (p.st === 'toBuf') { if (walkTo(p, bufPt, dt)) { p.mode = 'work'; if (CV.in > 0) { CV.in--; p.carry = 'mat'; p.st = 'toHang'; } } }
     else if (p.st === 'toHang') { if (walkTo(p, hangPt, dt)) { p.mode = 'work'; const h = cvHanger(c, c.dIn, 'empty');
       if (h) { h.st = 'raw'; p.carry = null; p.st = 'rest'; p.until = now + 700; } } }
     else { p.mode = 'work'; if (now > p.until) p.st = 'toBuf'; }
   } else {                                               // 取出し：完成品をおろす → 完成品置きへ
-    const outPt = [r.x0 - 14, cvPt(c, c.dOut)[1] + 30 + off * .6];
-    const dropPt = [c.outB.x + c.outB.w + 4, c.outB.y + c.outB.h / 2 + 30];
+    const k = idx % OUT_TOP.length, dSt = k ? OUT_TOP[k] : c.dOut;   // 持ち場：左の辺（取出し口）か、上の辺の左側
+    const outPt = k ? [r.x0 + OUT_TOP[k], r.y0 - 3] : [r.x0 - 14, cvPt(c, c.dOut)[1] + 30];
+    const dropPt = [c.outB.x + c.outB.w + 6, Math.min(c.outB.y + c.outB.h / 2 + 30, r.y0 - 3)];
     if (!p.st) p.st = 'atOut';
-    if (p.st === 'atOut') { if (walkTo(p, outPt, dt)) { p.mode = 'work'; const h = cvHanger(c, c.dOut, 'done');
+    if (p.st === 'atOut') { if (walkTo(p, outPt, dt)) { p.mode = 'work'; const h = cvHanger(c, dSt, 'done');
       if (h) { h.st = 'empty'; p.carry = 'fin'; p.st = 'toDrop'; } } }
     else if (p.st === 'toDrop') { if (walkTo(p, dropPt, dt)) { p.mode = 'work'; if (CV.out < OUT_CAP) { CV.out++; p.carry = null; p.st = 'rest'; p.until = now + 600; } } }
     else { p.mode = 'work'; if (now > p.until) p.st = 'atOut'; }
