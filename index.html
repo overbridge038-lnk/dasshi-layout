@@ -48,10 +48,8 @@
   .mface { width:30px; height:38px; flex-shrink:0; }
   .staff { border-bottom:1px solid #374151; padding-bottom:4px; margin-bottom:6px; }
   .mface .spark { display:none; }
-  .trow { font-size:13px; color:#cbd5e1; gap:4px; }
-  .row.trow input { flex:1 1 0; min-width:0; font-size:13px; padding:4px 3px; }
-  .duty { font-size:11px; font-weight:bold; border-radius:8px; padding:2px 6px; white-space:nowrap; color:#fff; }
-  .duty.on { background:#10b981; } .duty.off { background:#4b5563; }
+  .trow { font-size:14px; color:#cbd5e1; gap:4px; padding-left:36px; }
+  .row.trow select { flex:1 1 0; font-size:14px; padding:5px 4px; }
   #shipTxt { width:100%; font-size:14px; line-height:1.5; padding:8px; border-radius:8px; border:1px solid #374151;
              background:#0b1020; color:#fff; font-family:inherit; resize:vertical; }
   /* ===== マップ ===== */
@@ -330,16 +328,16 @@ Object.assign(I18N.ja, {
   xOut:'📊 Excel出力', xIn:'📥 Excel読込', xSaved:'Excelに出力しました', xLoaded:'Excelから読み込みました',
   cXlsx:'Excelの{n}個のブロックで、今の配置を全部入れ替えます。\nよろしいですか？（「↩戻す」で元に戻せます）',
   xErr:'Excelにまちがいがあるので、読み込みを止めました。\n直してから、もう一度読み込んでください。',
-  xErrCat:'{r}行目：区分「{v}」がありません', xErrNum:'{r}行目：X・Y・幅・高さの数字を確認してください',
-  xErrWd:'{r}行目：幅記号は A・B・C・D か空欄です', xEmpty:'Excelにブロックの行がありません',
+  xErrColor:'{r}：この色は区分にありません（区分一覧の色を使ってください）', xEmpty:'Excelに置き場がありません',
+  xNotPic:'レイアウト図のExcelではありません（色を付けたセルがありません）',
   xOld:'このExcelは、このタブレットでは読めません（ブラウザを新しくしてください）',
-  colCat:'区分', colName:'名前', colX:'X（マス）', colY:'Y（マス）', colW:'幅（マス）', colH:'高さ（マス）', colWd:'幅記号',
-  sh1:'レイアウト', sh2:'区分一覧', colLang:'言語ごとの名前',
-  xNote:['X・Y・幅・高さは「マス」の数です。左上が X=0・Y=0 です。',
-         '1行目（見出し）と列の順番は変えないでください。',
-         '1行が1つのブロックです。行を足す・消すと、ブロックが増える・減ります。',
-         '下の行のブロックほど、上に重なって表示されます。',
-         '区分は、このシートの名前から選びます（4言語どれでも読めます）。',
+  colCat:'区分',
+  sh1:'レイアウト図', sh2:'区分一覧', colLang:'言語ごとの名前',
+  xNote:['1マス＝1セルです。左上のセル（A1）が画面の左上です。',
+         '置き場は「セルを結合」して色を付け、名前を書きます。結合した1つが1つの置き場です。',
+         '色で区分が決まります。このシートの左の列のセルをコピーして色を付けてください。',
+         '幅記号は名前の後ろに【A】【B】【C】【D】と書きます。',
+         '置き場を消すときは、結合を解除して「すべてクリア」します。色のないセルは床（リフト走行エリア）です。',
          'マスコットと出荷時間はExcelに入りません。「ファイルに保存」を使ってください。'],
   shipEdH:'1行に1つ書きます。直すと、この言語の文だけ変わります', shipReset:'↺ 最初の文に戻す',
   cShip:'出荷時間の文（この言語）を最初の文に戻しますか？'
@@ -348,16 +346,16 @@ Object.assign(I18N.id, {
   xOut:'📊 Ekspor Excel', xIn:'📥 Impor Excel', xSaved:'Excel tersimpan', xLoaded:'Excel berhasil dibuka',
   cXlsx:'Semua layout akan diganti dengan {n} blok dari Excel.\nLanjutkan? (Bisa dikembalikan dengan "↩ Batal")',
   xErr:'Ada kesalahan di Excel, impor dihentikan.\nPerbaiki lalu impor lagi.',
-  xErrCat:'Baris {r}: kategori "{v}" tidak ada', xErrNum:'Baris {r}: periksa angka X, Y, lebar, tinggi',
-  xErrWd:'Baris {r}: kode lebar harus A, B, C, D atau kosong', xEmpty:'Tidak ada baris blok di Excel',
+  xErrColor:'{r}: warna ini bukan kategori (pakai warna dari daftar kategori)', xEmpty:'Tidak ada tempat di Excel',
+  xNotPic:'Ini bukan Excel peta layout (tidak ada sel berwarna)',
   xOld:'Excel ini tidak bisa dibaca di tablet ini (perbarui browser)',
-  colCat:'Kategori', colName:'Nama', colX:'X (kotak)', colY:'Y (kotak)', colW:'Lebar (kotak)', colH:'Tinggi (kotak)', colWd:'Kode lebar',
-  sh1:'Layout', sh2:'Daftar kategori', colLang:'Nama tiap bahasa',
-  xNote:['X, Y, lebar, tinggi = jumlah kotak. Kiri atas adalah X=0, Y=0.',
-         'Jangan ubah baris 1 (judul) dan urutan kolom.',
-         'Satu baris = satu blok. Tambah/hapus baris untuk tambah/hapus blok.',
-         'Blok di baris bawah tampil di atas blok lain.',
-         'Pilih kategori dari daftar di sheet ini (4 bahasa bisa dibaca).',
+  colCat:'Kategori',
+  sh1:'Peta layout', sh2:'Daftar kategori', colLang:'Nama tiap bahasa',
+  xNote:['1 kotak = 1 sel. Sel kiri atas (A1) = kiri atas layar.',
+         'Untuk tempat: gabungkan sel (merge), beri warna, tulis nama. Satu gabungan = satu tempat.',
+         'Warna menentukan kategori. Salin sel di kolom kiri sheet ini untuk memberi warna.',
+         'Kode lebar ditulis di belakang nama: 【A】【B】【C】【D】.',
+         'Untuk menghapus tempat: batalkan gabungan lalu "Hapus semua". Sel tanpa warna = lantai (area forklift).',
          'Maskot dan jam pengiriman tidak masuk Excel. Pakai "Simpan file".'],
   shipEdH:'Satu baris satu catatan. Hanya bahasa ini yang berubah', shipReset:'↺ Kembali ke teks awal',
   cShip:'Kembalikan jam pengiriman (bahasa ini) ke teks awal?'
@@ -366,16 +364,16 @@ Object.assign(I18N.tl, {
   xOut:'📊 I-export sa Excel', xIn:'📥 Mag-import ng Excel', xSaved:'Na-export sa Excel', xLoaded:'Nabuksan ang Excel',
   cXlsx:'Papalitan ang buong layout ng {n} block mula sa Excel.\nItuloy? (Maibabalik gamit ang "↩ Ibalik")',
   xErr:'May mali sa Excel, itinigil ang import.\nAyusin at i-import ulit.',
-  xErrCat:'Hanay {r}: walang uri na "{v}"', xErrNum:'Hanay {r}: suriin ang numero ng X, Y, lapad, taas',
-  xErrWd:'Hanay {r}: ang code ng lapad ay A, B, C, D o blangko', xEmpty:'Walang hanay ng block sa Excel',
+  xErrColor:'{r}: walang uri na may ganitong kulay (gamitin ang kulay sa listahan ng uri)', xEmpty:'Walang lagayan sa Excel',
+  xNotPic:'Hindi ito Excel ng mapa ng layout (walang may kulay na cell)',
   xOld:'Hindi mabasa ang Excel na ito sa tablet na ito (i-update ang browser)',
-  colCat:'Uri', colName:'Pangalan', colX:'X (kahon)', colY:'Y (kahon)', colW:'Lapad (kahon)', colH:'Taas (kahon)', colWd:'Code ng lapad',
-  sh1:'Layout', sh2:'Listahan ng uri', colLang:'Pangalan sa bawat wika',
-  xNote:['Ang X, Y, lapad, taas ay bilang ng kahon. Ang kaliwang itaas ay X=0, Y=0.',
-         'Huwag baguhin ang hanay 1 (pamagat) at ayos ng column.',
-         'Isang hanay = isang block. Magdagdag/magbura ng hanay para sa block.',
-         'Ang block sa mas mababang hanay ay nasa ibabaw ng iba.',
-         'Pumili ng uri mula sa sheet na ito (mababasa ang 4 na wika).',
+  colCat:'Uri',
+  sh1:'Mapa ng layout', sh2:'Listahan ng uri', colLang:'Pangalan sa bawat wika',
+  xNote:['1 kahon = 1 cell. Ang kaliwang itaas na cell (A1) = kaliwang itaas ng screen.',
+         'Para sa lagayan: i-merge ang mga cell, kulayan, isulat ang pangalan. Isang merge = isang lagayan.',
+         'Ang kulay ang nagsasabi ng uri. Kopyahin ang cell sa kaliwang column ng sheet na ito.',
+         'Isulat ang code ng lapad sa likod ng pangalan: 【A】【B】【C】【D】.',
+         'Para burahin: i-unmerge at "Clear All". Ang cell na walang kulay = sahig (daanan ng forklift).',
          'Hindi kasama ang maskot at oras ng padala. Gamitin ang "I-save sa file".'],
   shipEdH:'Isang tala bawat linya. Ang wikang ito lang ang nagbabago', shipReset:'↺ Ibalik sa unang teksto',
   cShip:'Ibalik sa unang teksto ang oras ng padala (wikang ito)?'
@@ -384,32 +382,32 @@ Object.assign(I18N.en, {
   xOut:'📊 Export Excel', xIn:'📥 Import Excel', xSaved:'Exported to Excel', xLoaded:'Imported from Excel',
   cXlsx:'Replace the whole layout with {n} blocks from Excel?\n(You can undo with "↩ Undo")',
   xErr:'The Excel file has errors, so the import was stopped.\nFix them and import again.',
-  xErrCat:'Row {r}: no category "{v}"', xErrNum:'Row {r}: check the X, Y, width, height numbers',
-  xErrWd:'Row {r}: width code must be A, B, C, D or empty', xEmpty:'No block rows in the Excel file',
+  xErrColor:'{r}: this color is not a category (use a color from the category list)', xEmpty:'No areas in the Excel file',
+  xNotPic:'This is not a layout map Excel file (no colored cells)',
   xOld:'This tablet cannot read this Excel file (please update the browser)',
-  colCat:'Category', colName:'Name', colX:'X (cells)', colY:'Y (cells)', colW:'Width (cells)', colH:'Height (cells)', colWd:'Width code',
-  sh1:'Layout', sh2:'Categories', colLang:'Name in each language',
-  xNote:['X, Y, width, height are numbers of cells. Top left is X=0, Y=0.',
-         'Do not change row 1 (headings) or the column order.',
-         'One row = one block. Add or delete rows to add or delete blocks.',
-         'Blocks in lower rows are drawn on top.',
-         'Pick the category from this sheet (any of the 4 languages is OK).',
+  colCat:'Category',
+  sh1:'Layout map', sh2:'Categories', colLang:'Name in each language',
+  xNote:['1 grid cell = 1 Excel cell. The top left cell (A1) is the top left of the screen.',
+         'For an area: merge cells, color them and write the name. One merged range = one area.',
+         'The color decides the category. Copy a cell from the left column of this sheet to color.',
+         'Write the width code after the name: 【A】【B】【C】【D】.',
+         'To delete an area: unmerge and "Clear All". Cells without color = floor (forklift area).',
          'Mascots and shipping times are not in Excel. Use "Save to file".'],
   shipEdH:'One note per line. Only this language changes', shipReset:'↺ Back to the original text',
   cShip:'Reset the shipping times (this language) to the original text?'
 });
 
 /* ===== スタッフ（ライン・集荷）と働く時間の言葉 ===== */
-Object.assign(I18N.ja, { pkT:'📦 集荷スタッフ', pkAdd:'➕ 集荷スタッフ追加', newPk:'集荷', onD:'勤務中', offD:'時間外',
+Object.assign(I18N.ja, { pkT:'📦 集荷スタッフ', pkAdd:'➕ 集荷スタッフ追加', newPk:'集荷',
   pkH:'集荷エリアの中で働きます。働く時間の外はマップに出ません。タップで名前',
   noPick:'「集荷エリア」のブロックがないので、集荷スタッフはお休み中です' });
-Object.assign(I18N.id, { pkT:'📦 Staf pengumpulan', pkAdd:'➕ Tambah staf pengumpulan', newPk:'Kumpul', onD:'Bekerja', offD:'Di luar jam',
+Object.assign(I18N.id, { pkT:'📦 Staf pengumpulan', pkAdd:'➕ Tambah staf pengumpulan', newPk:'Kumpul',
   pkH:'Bekerja di area pengumpulan. Di luar jam kerja tidak tampil di peta. Ketuk untuk nama',
   noPick:'Tidak ada blok area pengumpulan, staf pengumpulan sedang istirahat' });
-Object.assign(I18N.tl, { pkT:'📦 Staff ng pagkolekta', pkAdd:'➕ Magdagdag ng staff ng pagkolekta', newPk:'Kolekta', onD:'Nasa trabaho', offD:'Wala sa oras',
+Object.assign(I18N.tl, { pkT:'📦 Staff ng pagkolekta', pkAdd:'➕ Magdagdag ng staff ng pagkolekta', newPk:'Kolekta',
   pkH:'Nagtatrabaho sa lugar ng pagkolekta. Wala sa mapa sa labas ng oras ng trabaho. I-tap para sa pangalan',
   noPick:'Walang block ng lugar ng pagkolekta, nagpapahinga ang staff ng pagkolekta' });
-Object.assign(I18N.en, { pkT:'📦 Pickup staff', pkAdd:'➕ Add pickup staff', newPk:'Pickup', onD:'On duty', offD:'Off duty',
+Object.assign(I18N.en, { pkT:'📦 Pickup staff', pkAdd:'➕ Add pickup staff', newPk:'Pickup',
   pkH:'Works in the pickup area. Not shown on the map outside working hours. Tap for the name',
   noPick:'No pickup area block, pickup staff are resting' });
 
@@ -523,17 +521,20 @@ function applyZoom() {
 function fit() { const v = $('view'), s = stageSize(); Z = Math.max(.2, Math.min((v.clientWidth - 32) / s.w, (v.clientHeight - 32) / s.h)); applyZoom(); }
 function zoom(k) { Z = Math.max(.2, Math.min(3, Z * k)); applyZoom(); }
 
+// 文字の大きさと向き：横書き・縦書きのうち、文字が大きく入る方を自動で選ぶ（Excel出力でも使う）
+function textFit(b) {
+  const lines = String(b.label || ' ').split('\n'), len = Math.max(...lines.map(l => l.length)) || 1;
+  const fsH = Math.min((b.w - 8) / (len + .3), (b.h - 10) / (lines.length * 1.3));
+  const fsV = Math.min((b.h - 10) / (len + .3), (b.w - 8) / (lines.length * 1.3));
+  const vert = fsV > fsH * 1.15;
+  return {vert, fs:Math.max(8, Math.min(20, vert ? fsV : fsH))};
+}
 function renderBlocks() {
   const st = $('stage');
   st.querySelectorAll('.blk').forEach(e => e.remove());
   S.blocks.forEach(b => {
     const c = catOf(b), el = document.createElement('div');
-    // 文字の大きさと向き：横書き・縦書きのうち、文字が大きく入る方を自動で選ぶ
-    const lines = String(b.label || ' ').split('\n'), len = Math.max(...lines.map(l => l.length)) || 1;
-    const fsH = Math.min((b.w - 8) / (len + .3), (b.h - 10) / (lines.length * 1.3));
-    const fsV = Math.min((b.h - 10) / (len + .3), (b.w - 8) / (lines.length * 1.3));
-    const vert = fsV > fsH * 1.15;
-    const fs = Math.max(8, Math.min(20, vert ? fsV : fsH));
+    const {vert, fs} = textFit(b);
     el.className = 'blk' + (b.id === selId ? ' sel' : '') + (b.cat === 'line' ? ' line' : '') +
                    (['wall','aisle'].includes(b.cat) ? ' flat' : '') + (b.cat === 'aisle' ? ' walk' : '') + (b.cat === 'pillar' ? ' pillar' : '') +
                    (vert ? ' v' : '');
@@ -734,6 +735,10 @@ function onDuty(m, mins) {
   if (f === null || t === null || f === t) return true;
   return f < t ? (mins >= f && mins < t) : (mins >= f || mins < t);
 }
+// 時間は一覧から選ぶ（15分きざみ・24時間表示。打ちまちがいがないポカヨケ）
+const TIMES = Array.from({length:96}, (_, i) => String(Math.floor(i / 4)).padStart(2, '0') + ':' + String(i % 4 * 15).padStart(2, '0'));
+const timeOpts = v => (TIMES.includes(v) ? TIMES : [...TIMES, v].sort())
+  .map(x => `<option value="${esc(x)}"${x === v ? ' selected' : ''}>${esc(hm(x))}</option>`).join('');
 const areaOf = kind => kind === 'pick' ? S.blocks.find(b => b.cat === 'shipArea') : lineBlock();
 /* スタッフ：ラインスタッフは脱脂ライン、集荷スタッフは集荷エリアの中を上下左右に歩く。時間外は出ない */
 function tickStaff(p, now, dt, L) {
@@ -780,7 +785,7 @@ function tickLift(p, id, now, dt) {
   p.el.style.zIndex = 45 + Math.round(p.y / 10);
 }
 let lastT = performance.now();
-const warned = {}, dutyEls = new Map();
+const warned = {};
 function tick(now) {
   const dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
   const d = new Date(), mins = d.getHours() * 60 + d.getMinutes();
@@ -793,31 +798,25 @@ function tick(now) {
     const p = live.get(m.id); if (!p || !p.el) return;
     if (p.kind === 'lift') tickLift(p, m.id, now, dt);
     else {
-      const on = onDuty(m, mins), sp = dutyEls.get(m.id);
-      tickStaff(p, now, dt, on ? A[m.kind] : null);
-      if (sp && sp.dataset.on !== String(on)) {           // 見える化：勤務中・時間外
-        sp.dataset.on = on; sp.className = 'duty ' + (on ? 'on' : 'off'); sp.textContent = on ? T().onD : T().offD;
-      }
+      tickStaff(p, now, dt, onDuty(m, mins) ? A[m.kind] : null);   // 時間外はマップに出さない
     }
     setCls(p);
   });
   requestAnimationFrame(tick);
 }
 function renderMsList() {
-  dutyEls.clear();
   [['man','msList'],['pick','pkList'],['lift','lfList']].forEach(([kind, box]) => {
     const el = $(box); el.innerHTML = '';
     S.mascots.filter(m => (m.kind || 'man') === kind).forEach(m => {
       const r = document.createElement('div'); r.className = kind === 'lift' ? '' : 'staff';
       r.innerHTML = `<div class="row"><div class="mface" style="${kind === 'lift' ? 'width:42px;height:32px' : ''}">${kind === 'lift' ? liftSVG(m) : mascotSVG(m)}</div>
         <input value="${esc(m.name)}" maxlength="12"><button class="mini gray">🎨</button><button class="mini del">×</button></div>` +
-        (kind === 'lift' ? '' : `<div class="row trow"><span class="duty"></span><input type="time" value="${esc(m.from || DEF_FROM)}">〜<input type="time" value="${esc(m.to || DEF_TO)}"></div>`);
+        (kind === 'lift' ? '' : `<div class="row trow">🕗<select>${timeOpts(m.from || DEF_FROM)}</select>〜<select>${timeOpts(m.to || DEF_TO)}</select></div>`);
       r.querySelector('input').onchange = e => { m.name = e.target.value.trim(); save(); };
       if (kind !== 'lift') {
-        const [fi, ti] = r.querySelectorAll('input[type=time]');
-        fi.onchange = () => { if (fi.value) { m.from = fi.value; save(); } else fi.value = m.from || DEF_FROM; };   // 空にはしない（ポカヨケ）
-        ti.onchange = () => { if (ti.value) { m.to = ti.value; save(); } else ti.value = m.to || DEF_TO; };
-        dutyEls.set(m.id, r.querySelector('.duty'));
+        const [fi, ti] = r.querySelectorAll('select');
+        fi.onchange = () => { m.from = fi.value; save(); };
+        ti.onchange = () => { m.to = ti.value; save(); };
       }
       r.querySelectorAll('button')[0].onclick = () => { m.c = (m.c + 1) % (kind === 'lift' ? LIFT_COLORS.length : HATS.length); save(); renderMascots(); };
       r.querySelectorAll('button')[1].onclick = () => { S.mascots = S.mascots.filter(x => x !== m); live.delete(m.id); save(); renderMascots(); };
@@ -927,7 +926,21 @@ const kids = (el, nm) => [...el.children].filter(c => c.localName === nm);
 // 文字の取り出し（ふりがな <rPh> は読まない）
 const siText = si => kids(si, 't').length ? kids(si, 't').map(x => x.textContent).join('')
                                           : kids(si, 'r').map(r => kids(r, 't').map(x => x.textContent).join('')).join('');
-async function readXlsxRows(buf) {                  // 1枚目のシートを [行][列] の文字にする
+const refRC = ref => { let c = 0; for (const ch of ref.replace(/[0-9$]/g, '')) c = c * 26 + ch.charCodeAt(0) - 64;
+                       return {r:+ref.replace(/[^0-9]/g, '') - 1, c:c - 1}; };
+const colA = c => { let t = ''; c++; while (c > 0) { const m = (c - 1) % 26; t = String.fromCharCode(65 + m) + t; c = (c - m - 1) / 26; } return t; };
+// テーマ色（Excelの色パレットの上の段）＋明るさ（tint）を #rrggbb にする
+function tintHex(hex, tint) {
+  let [r, g2, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g2, b), mn = Math.min(r, g2, b); let h = 0, sa = 0, l = (mx + mn) / 2;
+  if (mx !== mn) { const d = mx - mn; sa = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g2 - b) / d + (g2 < b ? 6 : 0) : mx === g2 ? (b - r) / d + 2 : (r - g2) / d + 4; h /= 6; }
+  l = tint < 0 ? l * (1 + tint) : l * (1 - tint) + tint;
+  const f = (p, q, t) => { t = (t + 1) % 1; return t < 1/6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2/3 ? p + (q - p) * (2/3 - t) * 6 : p; };
+  const q = l < .5 ? l * (1 + sa) : l + sa - l * sa, p = 2 * l - q;
+  return [f(p, q, h + 1/3), f(p, q, h), f(p, q, h - 1/3)].map(v => Math.round((sa ? v : l) * 255).toString(16).padStart(2, '0')).join('');
+}
+async function readXlsxSheet(buf) {                 // 1枚目のシートの、セル（文字・塗りの色）と結合を読む
   const z = unzip(buf), wbT = await zipText(z, 'xl/workbook.xml');
   if (!wbT) throw 'zip';
   const sh = xmlDoc(wbT).getElementsByTagNameNS('*', 'sheet')[0];
@@ -941,19 +954,45 @@ async function readXlsxRows(buf) {                  // 1枚目のシートを [�
   }
   const sstT = await zipText(z, 'xl/sharedStrings.xml');
   const ss = sstT ? kids(xmlDoc(sstT).documentElement, 'si').map(siText) : [];
+  // 色：スタイル番号 → 塗りの色（'rrggbb'、塗りなしは null、読めない色は '?'）
+  const theme = [], thT = await zipText(z, 'xl/theme/theme1.xml');
+  if (thT) { const cs = xmlDoc(thT).getElementsByTagNameNS('*', 'clrScheme')[0];
+    if (cs) [...cs.children].forEach(e => { const c = e.firstElementChild; theme.push(c ? (c.getAttribute('lastClr') || c.getAttribute('val') || '') : ''); }); }
+  const colorOf = el => {
+    const rgb = el.getAttribute('rgb'), th = el.getAttribute('theme'), tint = +(el.getAttribute('tint') || 0);
+    if (rgb) return rgb.slice(-6).toLowerCase();
+    if (th !== null) { const base = theme[[1, 0, 3, 2][+th] ?? +th]; return base ? tintHex(base, tint) : '?'; }
+    return '?';
+  };
+  let xfFill = [];
+  const stT = await zipText(z, 'xl/styles.xml');
+  if (stT) {
+    const st = xmlDoc(stT).documentElement, fillsEl = kids(st, 'fills')[0], xfsEl = kids(st, 'cellXfs')[0];
+    const fills = fillsEl ? kids(fillsEl, 'fill').map(f => {
+      const pf = kids(f, 'patternFill')[0];
+      if (!pf) return kids(f, 'gradientFill').length ? '?' : null;
+      const pt = pf.getAttribute('patternType'); if (!pt || pt === 'none') return null;
+      const fg = kids(pf, 'fgColor')[0]; return fg ? colorOf(fg) : '?';
+    }) : [];
+    xfFill = xfsEl ? kids(xfsEl, 'xf').map(xf => fills[+xf.getAttribute('fillId') || 0] ?? null) : [];
+  }
   const wsT = await zipText(z, path); if (!wsT) throw 'zip';
-  const rows = [];
-  [...xmlDoc(wsT).getElementsByTagNameNS('*', 'row')].forEach((row, ri) => {
-    const cells = []; let ci = 0;
+  const ws = xmlDoc(wsT), cells = new Map();
+  [...ws.getElementsByTagNameNS('*', 'row')].forEach((row, ri) => {
+    const rn = (+row.getAttribute('r') || ri + 1) - 1; let ci = 0;
     kids(row, 'c').forEach(c => {
-      const ref = c.getAttribute('r');
-      if (ref) { ci = 0; for (const ch of ref.replace(/[0-9]/g, '')) ci = ci * 26 + ch.charCodeAt(0) - 64; ci--; }
+      const ref = c.getAttribute('r'); if (ref) ci = refRC(ref).c;
       const t = c.getAttribute('t'), vEl = kids(c, 'v')[0], v = vEl ? vEl.textContent : '';
-      cells[ci++] = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? kids(c, 'is').map(siText).join('') : v;
+      const text = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? kids(c, 'is').map(siText).join('') : v;
+      cells.set(rn + ',' + ci, {v:text, color:xfFill[+c.getAttribute('s') || 0] ?? null});
+      ci++;
     });
-    rows[(+row.getAttribute('r') || ri + 1) - 1] = cells;
   });
-  return rows;
+  const merges = [...ws.getElementsByTagNameNS('*', 'mergeCell')].map(m => {
+    const [a, b] = m.getAttribute('ref').split(':'), p = refRC(a), q = refRC(b || a);
+    return {r0:Math.min(p.r, q.r), c0:Math.min(p.c, q.c), r1:Math.max(p.r, q.r), c1:Math.max(p.c, q.c)};
+  });
+  return {cells, merges};
 }
 const xe = s => String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
                                .replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -975,30 +1014,66 @@ function exportXlsx() {
   const argb = h => 'FF' + (h.length === 4 ? h.slice(1).replace(/./g, c => c + c) : h.slice(1)).toUpperCase();   // #fff → FFFFFFFF
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    `<fonts count="${2 + keys.length}"><font><sz val="11"/><name val="Meiryo UI"/></font>` +
+    `<fonts count="${2 + keys.length * 2}"><font><sz val="11"/><name val="Meiryo UI"/></font>` +
     '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Meiryo UI"/></font>' +
-    keys.map(k => `<font><b/><sz val="11"/><color rgb="${argb(CATS[k].fg)}"/><name val="Meiryo UI"/></font>`).join('') + '</fonts>' +
+    keys.map(k => `<font><b/><sz val="11"/><color rgb="${argb(CATS[k].fg)}"/><name val="Meiryo UI"/></font>`).join('') +
+    keys.map(k => `<font><b/><sz val="8"/><color rgb="${argb(CATS[k].fg)}"/><name val="Meiryo UI"/></font>`).join('') + '</fonts>' +
     `<fills count="${3 + keys.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
     '<fill><patternFill patternType="solid"><fgColor rgb="FF374151"/></patternFill></fill>' +
     keys.map(k => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(CATS[k].bg)}"/></patternFill></fill>`).join('') + '</fills>' +
-    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+    ['left','right','top','bottom'].reduce((a, e) => a + `<${e} style="thin"><color rgb="FF6B7280"/></${e}>`, '<border>') + '<diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    `<cellXfs count="${3 + keys.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
+    `<cellXfs count="${3 + keys.length * 4}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
     '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>' +
     keys.map((k, i) => `<xf numFmtId="0" fontId="${2 + i}" fillId="${3 + i}" borderId="0" xfId="0" applyFont="1" applyFill="1"/>`).join('') +
+    keys.map((k, i) => [0, 255].map(rot =>     // 図の置き場：横書き・縦書き
+      `<xf numFmtId="0" fontId="${2 + keys.length + i}" fillId="${3 + i}" borderId="${['wall','aisle'].includes(k) ? 0 : 1}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">` +
+      `<alignment horizontal="center" vertical="center" wrapText="1"${rot ? ` textRotation="${rot}"` : ''}/></xf>`).join('')).join('') +
+    keys.map((k, i) =>                         // 柱などで一部がかくれた置き場：線なし、名前は行のまん中に
+      `<xf numFmtId="0" fontId="${2 + keys.length + i}" fillId="${3 + i}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">` +
+      `<alignment horizontal="centerContinuous" vertical="center"/></xf>`).join('') +
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   const H = s => ({v:s, s:1});
-  const rows1 = [[t.colCat, t.colName, t.colX, t.colY, t.colW, t.colH, t.colWd].map(H),
-    ...S.blocks.map(b => [{v:catOf(b)[lang], s:cs(CATS[b.cat] ? b.cat : 'other')}, {v:b.label || '', s:2},
-                          Math.round(b.x / G), Math.round(b.y / G), Math.round(b.w / G), Math.round(b.h / G), b.wd || ''])];
+  // 図：重なっているところは、あとのブロック（画面で上に見える方）のマスにする
+  const W = Math.ceil(Math.max(1, ...S.blocks.map(b => b.x + b.w)) / G), Hh = Math.ceil(Math.max(1, ...S.blocks.map(b => b.y + b.h)) / G);
+  const own = new Int32Array(W * Hh).fill(-1), box = b => [Math.round(b.x / G), Math.round(b.y / G), Math.max(1, Math.round(b.w / G)), Math.max(1, Math.round(b.h / G))];
+  S.blocks.forEach((b, i) => { const [x, y, w, h] = box(b); for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) own[r * W + c] = i; });
+  const grid = new Map(), merges = [];
+  S.blocks.forEach((b, i) => {
+    const [x, y, w, h] = box(b), k = CATS[b.cat] ? b.cat : 'other', st = 3 + keys.length + keys.indexOf(k) * 2 + (textFit(b).vert ? 1 : 0);
+    const vis = [];
+    for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (own[r * W + c] === i) vis.push([r, c]);
+    if (!vis.length) return;                             // ほかのブロックに全部かくれている
+    const text = (b.label || '') + (b.wd ? `【${b.wd}】` : ''), full = vis.length === w * h;
+    const sp = full ? st : 3 + keys.length * 3 + keys.indexOf(k);
+    vis.forEach(([r, c]) => grid.set(r + ',' + c, {s:sp}));
+    if (full && vis.length > 1) merges.push(`${colA(x)}${y + 1}:${colA(x + w - 1)}${y + h}`);
+    if (text) {                                          // 名前：結合したら左上、一部かくれたら まん中の行の左はし
+      const mid = y + (h >> 1), at = full ? [y, x] : (vis.find(q => q[0] === mid) || vis[0]);
+      grid.get(at.join(',')).v = text;
+    }
+  });
+  let pic = '';
+  for (let r = 0; r < Hh; r++) {
+    let row = '';
+    for (let c = 0; c < W; c++) { const o = grid.get(r + ',' + c); if (!o) continue;
+      row += o.v ? `<c r="${colA(c)}${r + 1}" s="${o.s}" t="inlineStr"><is><t xml:space="preserve">${xe(o.v)}</t></is></c>` : `<c r="${colA(c)}${r + 1}" s="${o.s}"/>`; }
+    pic += `<row r="${r + 1}" ht="18" customHeight="1">${row}</row>`;
+  }
+  const sheet1 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +   // 印刷は1枚に収める
+    '<sheetViews><sheetView workbookViewId="0" zoomScale="70" zoomScaleNormal="70"/></sheetViews>' +
+    '<sheetFormatPr defaultRowHeight="18" customHeight="1"/>' +
+    `<cols><col min="1" max="${W + 20}" width="2.6" customWidth="1"/></cols><sheetData>${pic}</sheetData>` +
+    (merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '') +
+    '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
   const rows2 = [[H(t.colCat), H(t.colLang), H(''), H(''), H('')],
     ...keys.map(k => [{v:CATS[k][lang], s:cs(k)}, CATS[k].ja, CATS[k].id, CATS[k].tl, CATS[k].en]),
     [], ...t.xNote.map(n => [n])];
   const sh2 = t.sh2.replace(/[\[\]:*?\/\\]/g, '').slice(0, 31) || 'list';
-  const dv = '<dataValidations count="2">' +   // Excelで区分・幅記号を選べるようにする（打ちまちがいのポカヨケ）
-    `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="A2:A1000"><formula1>${xe(`'${sh2.replace(/'/g, "''")}'!$A$2:$A$${keys.length + 1}`)}</formula1></dataValidation>` +
-    `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="G2:G1000"><formula1>${xe('"A,B,C,D"')}</formula1></dataValidation></dataValidations>`;
   const NS = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const blob = zipStore([
     ['[Content_Types].xml', head + `<Types xmlns="${NS}package/2006/content-types">` +
@@ -1016,33 +1091,88 @@ function exportXlsx() {
       `<Relationship Id="rId2" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>` +
       `<Relationship Id="rId3" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml', styles],
-    ['xl/worksheets/sheet1.xml', sheetXml(rows1, [22, 30, 10, 10, 10, 10, 10], dv)],
+    ['xl/worksheets/sheet1.xml', sheet1],
     ['xl/worksheets/sheet2.xml', sheetXml(rows2, [30, 30, 24, 28, 28])]
   ]);
   const d = new Date(), ymd = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `脱脂レイアウト_${ymd}.xlsx`; a.click(); toast(t.xSaved);
 }
+// 色 → 区分（区分一覧の色に近いものを選ぶ。遠い色はまちがいとして止める）
+function catOfColor(col) {
+  if (col === null) return null;
+  if (col === '?' || !/^[0-9a-f]{6}$/.test(col)) return '?';
+  const rgb = h => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, c => c + c); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const v = rgb('#' + col); let best = '?', bd = 40;
+  Object.keys(CATS).forEach(k => { const d = Math.hypot(...rgb(CATS[k].bg).map((x, i) => x - v[i])); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+function blocksFromSheet({cells, merges}, errs) {
+  const t = T(), out = [], used = new Set(), key = (r, c) => r + ',' + c;
+  const text = o => String(o && o.v || '').replace(/\r\n?/g, '\n').trim();
+  const mk = (cat, raw, c, r, w, h) => {                 // 名前の後ろの【C】は幅記号
+    const m = /【\s*([A-DＡ-Ｄa-d])\s*】\s*$/.exec(raw), wd = m ? String.fromCharCode(m[1].toUpperCase().charCodeAt(0) - (m[1] > '~' ? 0xFEE0 : 0)).toUpperCase() : '';
+    out.push({cat, label: m ? raw.slice(0, m.index).trim() : raw, x:c * G, y:r * G, w:w * G, h:h * G, wd});
+  };
+  merges.forEach(m => {                                   // 結合したセル＝1つの置き場
+    for (let r = m.r0; r <= m.r1; r++) for (let c = m.c0; c <= m.c1; c++) used.add(key(r, c));
+    const o = cells.get(key(m.r0, m.c0)), tx = text(o); let k = catOfColor(o ? o.color : null);
+    if (k === '?') { errs.push(t.xErrColor.replace('{r}', colA(m.c0) + (m.r0 + 1))); return; }
+    if (!k) { if (!tx) return; k = 'other'; }              // 色なしでも名前があれば「その他」
+    mk(k, tx, m.c0, m.r0, m.c1 - m.c0 + 1, m.r1 - m.r0 + 1);
+  });
+  // 結合していない色のセル：同じ色でつながったまとまりごとに置き場にする
+  const under = [], cat = new Map();
+  [...cells.keys()].forEach(s => {
+    if (used.has(s)) return;
+    const [r, c] = s.split(',').map(Number), o = cells.get(s), k = catOfColor(o.color), tx = text(o);
+    if (k === '?') { errs.push(t.xErrColor.replace('{r}', colA(c) + (r + 1))); used.add(s); return; }
+    if (!k) { if (tx) mk('other', tx, c, r, 1, 1); used.add(s); return; }
+    cat.set(s, k);
+  });
+  const filled = (r, c) => { const s = key(r, c), o = cells.get(s); return used.has(s) || cat.has(s) || !!(o && o.color); };
+  [...cat.keys()].map(s => s.split(',').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([r, c]) => {
+    if (used.has(key(r, c))) return;
+    const k = cat.get(key(r, c)), comp = [], stack = [[r, c]];
+    used.add(key(r, c));
+    while (stack.length) {                                // 上下左右でつながった同じ区分のセル
+      const [rr, cc] = stack.pop(); comp.push([rr, cc]);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => { const s = key(rr + dr, cc + dc);
+        if (!used.has(s) && cat.get(s) === k) { used.add(s); stack.push([rr + dr, cc + dc]); } });
+    }
+    const rs = comp.map(q => q[0]), cs = comp.map(q => q[1]), r0 = Math.min(...rs), r1 = Math.max(...rs), c0 = Math.min(...cs), c1 = Math.max(...cs);
+    const texts = comp.map(([rr, cc]) => text(cells.get(key(rr, cc)))).filter(Boolean);
+    const inComp = new Set(comp.map(q => key(q[0], q[1])));
+    let ok = texts.length <= 1;                           // 四角のぬけた所が、ほかの置き場（柱など）でうまっていれば1つの置き場にする
+    for (let rr = r0; ok && rr <= r1; rr++) for (let cc = c0; ok && cc <= c1; cc++) if (!inComp.has(key(rr, cc)) && !filled(rr, cc)) ok = false;
+    if (ok) {
+      const n = out.length; mk(k, texts[0] || '', c0, r0, c1 - c0 + 1, r1 - r0 + 1);
+      if (comp.length < (r1 - r0 + 1) * (c1 - c0 + 1)) under.push(out.splice(n, 1)[0]);   // ほかの置き場の下に置く
+      return;
+    }
+    // うまらないときは、四角に分ける（名前のあるセルからは新しい置き場）
+    const left = new Set(inComp);
+    comp.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([rr, cc]) => {
+      if (!left.has(key(rr, cc))) return;
+      const tx = text(cells.get(key(rr, cc))), same = (y, x) => left.has(key(y, x)) && !text(cells.get(key(y, x)));
+      left.delete(key(rr, cc));
+      let w = 1, h = 1;
+      while (same(rr, cc + w)) w++;
+      while ([...Array(w).keys()].every(i => same(rr + h, cc + i))) h++;
+      for (let y = rr; y < rr + h; y++) for (let x = cc; x < cc + w; x++) left.delete(key(y, x));
+      mk(k, tx, cc, rr, w, h);
+    });
+  });
+  out.unshift(...under);
+  return out;
+}
 function importXlsx(inp) {
   const f = inp.files[0]; if (!f) return;
-  f.arrayBuffer().then(readXlsxRows).then(rows => {
-    const t = T(), errs = [], blocks = [], str = c => String(c ?? '').trim();
-    const OLD = {'出荷エリア':'shipArea', 'Area pengiriman':'shipArea', 'Lugar ng padala':'shipArea', 'Shipping area':'shipArea'};   // 前の区分名
-    const catKey = s => CATS[s] ? s : Object.keys(CATS).find(k => ['ja','id','tl','en'].some(l => CATS[k][l] === s)) || OLD[s];
-    rows.slice(1).forEach((r, i) => {
-      r = r || []; const rn = i + 2;
-      if (!r.slice(0, 7).some(c => str(c) !== '')) return;              // 空の行はとばす
-      const cat = catKey(str(r[0]));
-      if (!cat) { errs.push(t.xErrCat.replace('{r}', rn).replace('{v}', str(r[0]))); return; }
-      const n = [2, 3, 4, 5].map(k => str(r[k]) === '' ? NaN : Math.round(Number(str(r[k]))));
-      if (n.some(x => !isFinite(x) || x < 0 || x > 500) || n[2] < 1 || n[3] < 1) { errs.push(t.xErrNum.replace('{r}', rn)); return; }
-      const wd = str(r[6]).toUpperCase();
-      if (wd && !['A','B','C','D'].includes(wd)) { errs.push(t.xErrWd.replace('{r}', rn)); return; }
-      blocks.push({cat, label:String(r[1] ?? '').replace(/\r\n?/g, '\n').trim(), x:n[0] * G, y:n[1] * G, w:n[2] * G, h:n[3] * G, wd});
-    });
+  f.arrayBuffer().then(readXlsxSheet).then(sheet => {
+    const t = T(), errs = [], blocks = blocksFromSheet(sheet, errs);
     // 自働化：まちがいが1つでもあれば、途中まで読まずに止めて知らせる
     if (errs.length) { alert(t.xErr + '\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n…（${errs.length}）` : '')); return; }
-    if (!blocks.length) { toast(t.xEmpty); return; }
+    if (!blocks.length) { toast(sheet.cells.size ? t.xNotPic : t.xEmpty); return; }
     if (!confirm(t.cXlsx.replace('{n}', blocks.length))) return;
     pushUndo(); blocks.forEach(b => b.id = uid++);
     S.blocks = blocks; selId = null; save(); renderBlocks(); fit(); toast(t.xLoaded);
