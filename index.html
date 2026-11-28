@@ -46,6 +46,8 @@
   .note { font-size:12px; color:#cbd5e1; line-height:1.6; margin:0; padding-left:16px; }
   .hint { font-size:12px; color:#9ca3af; margin:4px 0 0; }
   .mface { width:30px; height:38px; flex-shrink:0; }
+  #shipTxt { width:100%; font-size:14px; line-height:1.5; padding:8px; border-radius:8px; border:1px solid #374151;
+             background:#0b1020; color:#fff; font-family:inherit; resize:vertical; }
   /* ===== マップ ===== */
   #view { flex:1; overflow:auto; position:relative; background:radial-gradient(circle at 30% 20%,#1e293b,#0b1020 70%); }
   #wrap { position:relative; margin:16px; }
@@ -137,6 +139,9 @@
   <button class="btn" onclick="toggleSide()">☰</button>
   <button class="btn" id="bEdit" onclick="toggleEdit()"></button>
   <button class="btn" id="bUndo" onclick="undo()" disabled>↩ <span id="t-undo"></span></button>
+  <button class="btn" id="bXout" onclick="exportXlsx()"></button>
+  <button class="btn" id="bXin" onclick="$('impX').click()" style="display:none"></button>
+  <input type="file" id="impX" accept=".xlsx" style="display:none" onchange="importXlsx(this)">
   <span class="sp"></span>
   <button class="btn" onclick="zoom(1/1.2)">－</button>
   <button class="btn" onclick="fit()" id="bFit"></button>
@@ -197,6 +202,12 @@
     <div class="panel">
       <h3 id="t-shipT"></h3>
       <ul class="note" id="shipNote"></ul>
+      <!-- 編集モードのときだけ：出荷時間の文を直す（言語ごと） -->
+      <div id="shipEd" style="display:none">
+        <textarea id="shipTxt" rows="9" oninput="editShip(this.value)"></textarea>
+        <p class="hint" id="t-shipEdH"></p>
+        <button class="mini gray" onclick="resetShip()" id="t-shipReset"></button>
+      </div>
     </div>
   </aside>
   <div id="view"><div id="wrap"><div id="stage"></div></div></div>
@@ -283,6 +294,80 @@ const I18N = {
              '8:00 BC trip 1 (already in the shipping lane)','After 10:00 BC trip 2 (shipping lane)','10:00 Niytec shipping (prepared by night shift)',
              '18:00 BC trip 3 (put in temp area; trip 1 is in the lane)','19:00 Niytec shipping (day prepares, night checks)','21:00 BC trip 4 (put in front of trip 1)'] }
 };
+
+/* ===== Excel出力・読込と、出荷時間の編集の言葉（4言語） ===== */
+Object.assign(I18N.ja, {
+  xOut:'📊 Excel出力', xIn:'📥 Excel読込', xSaved:'Excelに出力しました', xLoaded:'Excelから読み込みました',
+  cXlsx:'Excelの{n}個のブロックで、今の配置を全部入れ替えます。\nよろしいですか？（「↩戻す」で元に戻せます）',
+  xErr:'Excelにまちがいがあるので、読み込みを止めました。\n直してから、もう一度読み込んでください。',
+  xErrCat:'{r}行目：区分「{v}」がありません', xErrNum:'{r}行目：X・Y・幅・高さの数字を確認してください',
+  xErrWd:'{r}行目：幅記号は A・B・C・D か空欄です', xEmpty:'Excelにブロックの行がありません',
+  xOld:'このExcelは、このタブレットでは読めません（ブラウザを新しくしてください）',
+  colCat:'区分', colName:'名前', colX:'X（マス）', colY:'Y（マス）', colW:'幅（マス）', colH:'高さ（マス）', colWd:'幅記号',
+  sh1:'レイアウト', sh2:'区分一覧', colLang:'言語ごとの名前',
+  xNote:['X・Y・幅・高さは「マス」の数です。左上が X=0・Y=0 です。',
+         '1行目（見出し）と列の順番は変えないでください。',
+         '1行が1つのブロックです。行を足す・消すと、ブロックが増える・減ります。',
+         '下の行のブロックほど、上に重なって表示されます。',
+         '区分は、このシートの名前から選びます（4言語どれでも読めます）。',
+         'マスコットと出荷時間はExcelに入りません。「ファイルに保存」を使ってください。'],
+  shipEdH:'1行に1つ書きます。直すと、この言語の文だけ変わります', shipReset:'↺ 最初の文に戻す',
+  cShip:'出荷時間の文（この言語）を最初の文に戻しますか？'
+});
+Object.assign(I18N.id, {
+  xOut:'📊 Ekspor Excel', xIn:'📥 Impor Excel', xSaved:'Excel tersimpan', xLoaded:'Excel berhasil dibuka',
+  cXlsx:'Semua layout akan diganti dengan {n} blok dari Excel.\nLanjutkan? (Bisa dikembalikan dengan "↩ Batal")',
+  xErr:'Ada kesalahan di Excel, impor dihentikan.\nPerbaiki lalu impor lagi.',
+  xErrCat:'Baris {r}: kategori "{v}" tidak ada', xErrNum:'Baris {r}: periksa angka X, Y, lebar, tinggi',
+  xErrWd:'Baris {r}: kode lebar harus A, B, C, D atau kosong', xEmpty:'Tidak ada baris blok di Excel',
+  xOld:'Excel ini tidak bisa dibaca di tablet ini (perbarui browser)',
+  colCat:'Kategori', colName:'Nama', colX:'X (kotak)', colY:'Y (kotak)', colW:'Lebar (kotak)', colH:'Tinggi (kotak)', colWd:'Kode lebar',
+  sh1:'Layout', sh2:'Daftar kategori', colLang:'Nama tiap bahasa',
+  xNote:['X, Y, lebar, tinggi = jumlah kotak. Kiri atas adalah X=0, Y=0.',
+         'Jangan ubah baris 1 (judul) dan urutan kolom.',
+         'Satu baris = satu blok. Tambah/hapus baris untuk tambah/hapus blok.',
+         'Blok di baris bawah tampil di atas blok lain.',
+         'Pilih kategori dari daftar di sheet ini (4 bahasa bisa dibaca).',
+         'Maskot dan jam pengiriman tidak masuk Excel. Pakai "Simpan file".'],
+  shipEdH:'Satu baris satu catatan. Hanya bahasa ini yang berubah', shipReset:'↺ Kembali ke teks awal',
+  cShip:'Kembalikan jam pengiriman (bahasa ini) ke teks awal?'
+});
+Object.assign(I18N.tl, {
+  xOut:'📊 I-export sa Excel', xIn:'📥 Mag-import ng Excel', xSaved:'Na-export sa Excel', xLoaded:'Nabuksan ang Excel',
+  cXlsx:'Papalitan ang buong layout ng {n} block mula sa Excel.\nItuloy? (Maibabalik gamit ang "↩ Ibalik")',
+  xErr:'May mali sa Excel, itinigil ang import.\nAyusin at i-import ulit.',
+  xErrCat:'Hanay {r}: walang uri na "{v}"', xErrNum:'Hanay {r}: suriin ang numero ng X, Y, lapad, taas',
+  xErrWd:'Hanay {r}: ang code ng lapad ay A, B, C, D o blangko', xEmpty:'Walang hanay ng block sa Excel',
+  xOld:'Hindi mabasa ang Excel na ito sa tablet na ito (i-update ang browser)',
+  colCat:'Uri', colName:'Pangalan', colX:'X (kahon)', colY:'Y (kahon)', colW:'Lapad (kahon)', colH:'Taas (kahon)', colWd:'Code ng lapad',
+  sh1:'Layout', sh2:'Listahan ng uri', colLang:'Pangalan sa bawat wika',
+  xNote:['Ang X, Y, lapad, taas ay bilang ng kahon. Ang kaliwang itaas ay X=0, Y=0.',
+         'Huwag baguhin ang hanay 1 (pamagat) at ayos ng column.',
+         'Isang hanay = isang block. Magdagdag/magbura ng hanay para sa block.',
+         'Ang block sa mas mababang hanay ay nasa ibabaw ng iba.',
+         'Pumili ng uri mula sa sheet na ito (mababasa ang 4 na wika).',
+         'Hindi kasama ang maskot at oras ng padala. Gamitin ang "I-save sa file".'],
+  shipEdH:'Isang tala bawat linya. Ang wikang ito lang ang nagbabago', shipReset:'↺ Ibalik sa unang teksto',
+  cShip:'Ibalik sa unang teksto ang oras ng padala (wikang ito)?'
+});
+Object.assign(I18N.en, {
+  xOut:'📊 Export Excel', xIn:'📥 Import Excel', xSaved:'Exported to Excel', xLoaded:'Imported from Excel',
+  cXlsx:'Replace the whole layout with {n} blocks from Excel?\n(You can undo with "↩ Undo")',
+  xErr:'The Excel file has errors, so the import was stopped.\nFix them and import again.',
+  xErrCat:'Row {r}: no category "{v}"', xErrNum:'Row {r}: check the X, Y, width, height numbers',
+  xErrWd:'Row {r}: width code must be A, B, C, D or empty', xEmpty:'No block rows in the Excel file',
+  xOld:'This tablet cannot read this Excel file (please update the browser)',
+  colCat:'Category', colName:'Name', colX:'X (cells)', colY:'Y (cells)', colW:'Width (cells)', colH:'Height (cells)', colWd:'Width code',
+  sh1:'Layout', sh2:'Categories', colLang:'Name in each language',
+  xNote:['X, Y, width, height are numbers of cells. Top left is X=0, Y=0.',
+         'Do not change row 1 (headings) or the column order.',
+         'One row = one block. Add or delete rows to add or delete blocks.',
+         'Blocks in lower rows are drawn on top.',
+         'Pick the category from this sheet (any of the 4 languages is OK).',
+         'Mascots and shipping times are not in Excel. Use "Save to file".'],
+  shipEdH:'One note per line. Only this language changes', shipReset:'↺ Back to the original text',
+  cShip:'Reset the shipping times (this language) to the original text?'
+});
 
 /* ===== 初期レイアウト（Excel「脱脂レイアウト」シートから作成。ここを書き換えれば初期配置を変えられる） =====
    [区分, 表示名, x, y, 幅, 高さ, 幅記号(A/B/C/D)] */
@@ -669,7 +754,8 @@ function importFile(inp) {
   f.text().then(t => {
     const d = JSON.parse(t);
     if (!Array.isArray(d.blocks)) throw 0;           // 違うファイルは読まない（ポカヨケ）
-    pushUndo(); S = {blocks:d.blocks, mascots:Array.isArray(d.mascots) ? d.mascots : S.mascots};
+    pushUndo(); S = {blocks:d.blocks, mascots:Array.isArray(d.mascots) ? d.mascots : S.mascots,
+                     ship: d.ship && typeof d.ship === 'object' ? d.ship : S.ship, rev:3};
     uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1;
     live.clear(); save(); renderBlocks(); renderMascots(); fit(); toast(T().loaded);
   }).catch(() => toast(T().bad)).finally(() => inp.value = '');
@@ -680,13 +766,202 @@ function resetAll() {
   save(); renderBlocks(); renderMascots(); fit();
 }
 
+/* ===== 出荷時間の文（言語ごとに直せる。直していない言語は最初の文のまま） ===== */
+const shipLines = () => (S.ship && Array.isArray(S.ship[lang])) ? S.ship[lang] : T().ship;
+function renderShip() {
+  $('shipNote').innerHTML = shipLines().map(s => `<li>${esc(s)}</li>`).join('');
+  if (document.activeElement !== $('shipTxt')) $('shipTxt').value = shipLines().join('\n');
+}
+function editShip(v) {
+  S.ship = S.ship || {};
+  S.ship[lang] = v.split('\n').map(s => s.trim()).filter(Boolean);
+  save(); renderShip();
+}
+function resetShip() {
+  if (!confirm(T().cShip)) return;
+  if (S.ship) delete S.ship[lang];
+  save(); $('shipTxt').blur(); renderShip();
+}
+
+/* ===== Excel（.xlsx）の出力・読込
+   ネットなしで動くように、外部ライブラリを使わず zip を自分で作る・ほどく。
+   形：1行＝1ブロック（区分・名前・X・Y・幅・高さ・幅記号）。数字はマスの数。 ===== */
+const CRC_T = (() => { const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {                          // 圧縮なしの zip（Excel はこれで開ける）
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  files.forEach(([name, text]) => {
+    const n = enc.encode(name), d = enc.encode(text), crc = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+    h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+    c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+    parts.push(h, n, d); cen.push(c, n); off += 30 + n.length + d.length;
+  });
+  const size = cen.reduce((a, p) => a + p.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function unzip(buf) {
+  const u = new Uint8Array(buf), v = new DataView(buf), out = {};
+  let e = -1;
+  for (let i = u.length - 22; i >= Math.max(0, u.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw 'zip';
+  let p = v.getUint32(e + 16, true);
+  for (let k = v.getUint16(e + 10, true); k > 0; k--) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw 'zip';
+    const nl = v.getUint16(p + 28, true), lo = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+    const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+    out[name] = {method:v.getUint16(p + 10, true), data:u.subarray(ds, ds + v.getUint32(p + 20, true))};
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return out;
+}
+async function zipText(z, name) {
+  const f = z[name]; if (!f) return null;
+  if (f.method === 0) return new TextDecoder().decode(f.data);
+  if (f.method !== 8 || typeof DecompressionStream === 'undefined') throw 'deflate';
+  return new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+}
+const xmlDoc = t => new DOMParser().parseFromString(t, 'application/xml');
+const kids = (el, nm) => [...el.children].filter(c => c.localName === nm);
+// 文字の取り出し（ふりがな <rPh> は読まない）
+const siText = si => kids(si, 't').length ? kids(si, 't').map(x => x.textContent).join('')
+                                          : kids(si, 'r').map(r => kids(r, 't').map(x => x.textContent).join('')).join('');
+async function readXlsxRows(buf) {                  // 1枚目のシートを [行][列] の文字にする
+  const z = unzip(buf), wbT = await zipText(z, 'xl/workbook.xml');
+  if (!wbT) throw 'zip';
+  const sh = xmlDoc(wbT).getElementsByTagNameNS('*', 'sheet')[0];
+  if (!sh) throw 'zip';
+  const rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+  let path = 'xl/worksheets/sheet1.xml';
+  const relT = await zipText(z, 'xl/_rels/workbook.xml.rels');
+  if (relT) {
+    const r = [...xmlDoc(relT).getElementsByTagNameNS('*', 'Relationship')].find(r => r.getAttribute('Id') === rid);
+    if (r) { const tg = r.getAttribute('Target'); path = tg.startsWith('/') ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, ''); }
+  }
+  const sstT = await zipText(z, 'xl/sharedStrings.xml');
+  const ss = sstT ? kids(xmlDoc(sstT).documentElement, 'si').map(siText) : [];
+  const wsT = await zipText(z, path); if (!wsT) throw 'zip';
+  const rows = [];
+  [...xmlDoc(wsT).getElementsByTagNameNS('*', 'row')].forEach((row, ri) => {
+    const cells = []; let ci = 0;
+    kids(row, 'c').forEach(c => {
+      const ref = c.getAttribute('r');
+      if (ref) { ci = 0; for (const ch of ref.replace(/[0-9]/g, '')) ci = ci * 26 + ch.charCodeAt(0) - 64; ci--; }
+      const t = c.getAttribute('t'), vEl = kids(c, 'v')[0], v = vEl ? vEl.textContent : '';
+      cells[ci++] = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? kids(c, 'is').map(siText).join('') : v;
+    });
+    rows[(+row.getAttribute('r') || ri + 1) - 1] = cells;
+  });
+  return rows;
+}
+const xe = s => String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+                               .replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function sheetXml(rows, widths, extra) {            // rows：セルは 値 か {v, s:スタイル番号}
+  const data = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((c, ci) => {
+    const o = (c && typeof c === 'object') ? c : {v:c}, ref = String.fromCharCode(65 + ci) + (ri + 1), st = o.s ? ` s="${o.s}"` : '';
+    if (o.v == null || o.v === '') return o.s ? `<c r="${ref}"${st}/>` : '';
+    return typeof o.v === 'number' ? `<c r="${ref}"${st}><v>${o.v}</v></c>`
+                                   : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` +
+    `<sheetData>${data}</sheetData>${extra || ''}</worksheet>`;
+}
+function exportXlsx() {
+  const t = T(), keys = Object.keys(CATS), cs = k => 3 + Math.max(0, keys.indexOf(k));   // 区分ごとの色のスタイル番号
+  const argb = h => 'FF' + (h.length === 4 ? h.slice(1).replace(/./g, c => c + c) : h.slice(1)).toUpperCase();   // #fff → FFFFFFFF
+  const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    `<fonts count="${2 + keys.length}"><font><sz val="11"/><name val="Meiryo UI"/></font>` +
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Meiryo UI"/></font>' +
+    keys.map(k => `<font><b/><sz val="11"/><color rgb="${argb(CATS[k].fg)}"/><name val="Meiryo UI"/></font>`).join('') + '</fonts>' +
+    `<fills count="${3 + keys.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF374151"/></patternFill></fill>' +
+    keys.map(k => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(CATS[k].bg)}"/></patternFill></fill>`).join('') + '</fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    `<cellXfs count="${3 + keys.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>' +
+    keys.map((k, i) => `<xf numFmtId="0" fontId="${2 + i}" fillId="${3 + i}" borderId="0" xfId="0" applyFont="1" applyFill="1"/>`).join('') +
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const H = s => ({v:s, s:1});
+  const rows1 = [[t.colCat, t.colName, t.colX, t.colY, t.colW, t.colH, t.colWd].map(H),
+    ...S.blocks.map(b => [{v:catOf(b)[lang], s:cs(CATS[b.cat] ? b.cat : 'other')}, {v:b.label || '', s:2},
+                          Math.round(b.x / G), Math.round(b.y / G), Math.round(b.w / G), Math.round(b.h / G), b.wd || ''])];
+  const rows2 = [[H(t.colCat), H(t.colLang), H(''), H(''), H('')],
+    ...keys.map(k => [{v:CATS[k][lang], s:cs(k)}, CATS[k].ja, CATS[k].id, CATS[k].tl, CATS[k].en]),
+    [], ...t.xNote.map(n => [n])];
+  const sh2 = t.sh2.replace(/[\[\]:*?\/\\]/g, '').slice(0, 31) || 'list';
+  const dv = '<dataValidations count="2">' +   // Excelで区分・幅記号を選べるようにする（打ちまちがいのポカヨケ）
+    `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="A2:A1000"><formula1>${xe(`'${sh2.replace(/'/g, "''")}'!$A$2:$A$${keys.length + 1}`)}</formula1></dataValidation>` +
+    `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="G2:G1000"><formula1>${xe('"A,B,C,D"')}</formula1></dataValidation></dataValidations>`;
+  const NS = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const blob = zipStore([
+    ['[Content_Types].xml', head + `<Types xmlns="${NS}package/2006/content-types">` +
+      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` +
+      `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+      `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+      `<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+      `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', head + `<Relationships xmlns="${NS}package/2006/relationships">` +
+      `<Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', head + `<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets>` +
+      `<sheet name="${xe(t.sh1)}" sheetId="1" r:id="rId1"/><sheet name="${xe(sh2)}" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', head + `<Relationships xmlns="${NS}package/2006/relationships">` +
+      `<Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>` +
+      `<Relationship Id="rId2" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>` +
+      `<Relationship Id="rId3" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles],
+    ['xl/worksheets/sheet1.xml', sheetXml(rows1, [22, 30, 10, 10, 10, 10, 10], dv)],
+    ['xl/worksheets/sheet2.xml', sheetXml(rows2, [30, 30, 24, 28, 28])]
+  ]);
+  const d = new Date(), ymd = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `脱脂レイアウト_${ymd}.xlsx`; a.click(); toast(t.xSaved);
+}
+function importXlsx(inp) {
+  const f = inp.files[0]; if (!f) return;
+  f.arrayBuffer().then(readXlsxRows).then(rows => {
+    const t = T(), errs = [], blocks = [], str = c => String(c ?? '').trim();
+    const catKey = s => CATS[s] ? s : Object.keys(CATS).find(k => ['ja','id','tl','en'].some(l => CATS[k][l] === s));
+    rows.slice(1).forEach((r, i) => {
+      r = r || []; const rn = i + 2;
+      if (!r.slice(0, 7).some(c => str(c) !== '')) return;              // 空の行はとばす
+      const cat = catKey(str(r[0]));
+      if (!cat) { errs.push(t.xErrCat.replace('{r}', rn).replace('{v}', str(r[0]))); return; }
+      const n = [2, 3, 4, 5].map(k => str(r[k]) === '' ? NaN : Math.round(Number(str(r[k]))));
+      if (n.some(x => !isFinite(x) || x < 0 || x > 500) || n[2] < 1 || n[3] < 1) { errs.push(t.xErrNum.replace('{r}', rn)); return; }
+      const wd = str(r[6]).toUpperCase();
+      if (wd && !['A','B','C','D'].includes(wd)) { errs.push(t.xErrWd.replace('{r}', rn)); return; }
+      blocks.push({cat, label:String(r[1] ?? '').replace(/\r\n?/g, '\n').trim(), x:n[0] * G, y:n[1] * G, w:n[2] * G, h:n[3] * G, wd});
+    });
+    // 自働化：まちがいが1つでもあれば、途中まで読まずに止めて知らせる
+    if (errs.length) { alert(t.xErr + '\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n…（${errs.length}）` : '')); return; }
+    if (!blocks.length) { toast(t.xEmpty); return; }
+    if (!confirm(t.cXlsx.replace('{n}', blocks.length))) return;
+    pushUndo(); blocks.forEach(b => b.id = uid++);
+    S.blocks = blocks; selId = null; save(); renderBlocks(); fit(); toast(t.xLoaded);
+  }).catch(e => toast(e === 'deflate' ? T().xOld : T().bad)).finally(() => inp.value = '');
+}
+
 /* ===== 言葉の切替 ===== */
 function renderTexts() {
   const t = T();
   document.documentElement.lang = lang; document.title = t.title;
   $('t-title').textContent = t.title; $('bEdit').textContent = editing ? t.editOn : t.edit;
   $('bEdit').classList.toggle('edit-on', editing);
-  ['undo','editing','selT','dup','del','addT','addH','toolT','exp','imp','print','reset','toolH','msT','msAdd','msH','lfT','lfAdd','lfH','lgT','tape','shipT']
+  ['undo','editing','selT','dup','del','addT','addH','toolT','exp','imp','print','reset','toolH','msT','msAdd','msH','lfT','lfAdd','lfH','lgT','tape','shipT','shipEdH','shipReset']
     .forEach(k => $('t-' + k).textContent = t[k]);
   $('bFit').textContent = t.fit;
   ['pAdd','pTools'].forEach(id => $(id).style.display = editing ? '' : 'none');
@@ -696,7 +971,10 @@ function renderTexts() {
   $('legend').innerHTML = Object.entries(CATS).filter(([k]) => !['wall','other'].includes(k))
     .map(([k,c]) => `<span><i style="background:${c.bg}"></i>${esc(c[lang])}</span>`).join('')
     + `<span style="grid-column:1/-1"><i style="background:#d6d9de"></i>🚜 ${esc(t.liftArea)}</span>`;
-  $('shipNote').innerHTML = t.ship.map(s => `<li>${esc(s)}</li>`).join('');
+  $('bXout').textContent = t.xOut; $('bXin').textContent = t.xIn;
+  $('bXin').style.display = editing ? '' : 'none';
+  $('shipNote').style.display = editing ? 'none' : ''; $('shipEd').style.display = editing ? '' : 'none';
+  renderShip();
   renderSel();
 }
 function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} renderTexts(); }
