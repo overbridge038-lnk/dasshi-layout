@@ -2,7 +2,7 @@
  * 脱脂 作業手順書 — GAS（Google Apps Script）側のしくみ
  *
  * ・手順書は、このスクリプトを入れた Google スプレッドシートの「手順」シートに書きます。
- * ・写真は Google Drive に置き、「写真」列にファイルのリンク（またはID）を書きます。
+ * ・写真は Google Drive に置き、「写真」列にファイルの名前（例 lift01.jpg）かリンクを書きます。
  * ・パスワードは、このファイルには書きません。
  *   エディタの「プロジェクトの設定」→「スクリプト プロパティ」に PASSWORD を入れます。
  * ・tejun.html からパスワードが送られてきたときだけ、手順書を返します。
@@ -70,16 +70,27 @@ function readDocs() {
     if (row[2] !== '' && no === 0) { docs[id].title = txt(3); continue; }   // 順＝0 の行は手順書の名前
     const ph = [];
     String(row[11]).split(/[\s,、]+/).filter(Boolean).forEach(s => {
-      const m = s.match(/[-\w]{25,}/);
-      if (!m) { warn.push(cell(11) + ' 写真'); return; }
-      if (!(m[0] in photos)) photos[m[0]] = photo(m[0], cell(11), warn);
-      if (photos[m[0]]) ph.push(m[0]);
+      const fid = fileId(s, cell(11), warn);
+      if (!fid) return;
+      if (!(fid in photos)) photos[fid] = photo(fid, cell(11), warn);
+      if (photos[fid]) ph.push(fid);
     });
     docs[id].steps.push({ no: isNaN(no) ? 999 : no, text: txt(3), point: txt(7), photos: ph });
   }
   order.forEach(id => docs[id].steps.sort((a, b) => a.no - b.no));
   Object.keys(photos).forEach(k => { if (!photos[k]) delete photos[k]; });
   return { ok: true, at: new Date().toISOString(), docs: order.map(id => docs[id]), photos: photos, warn: warn };
+}
+
+/** 写真の列：Drive のリンク・ID、またはファイル名（例 lift01.jpg）から、ファイルのIDを出します。 */
+function fileId(s, at, warn) {
+  const m = s.match(/[-\w]{25,}/);
+  if (m && !/\.(jpe?g|png|gif|webp|heic)$/i.test(s)) return m[0];
+  const it = DriveApp.getFilesByName(s);
+  if (!it.hasNext()) { warn.push(at + ' 写真「' + s + '」が見つかりません'); return null; }
+  const id = it.next().getId();
+  if (it.hasNext()) warn.push(at + ' 同じ名前の写真が2つ以上あります「' + s + '」');
+  return id;
 }
 
 /** Drive の写真を data URL にします。読めないときは null（warn に番地を入れる）。 */

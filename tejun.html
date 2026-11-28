@@ -224,15 +224,15 @@ function render() {
   const m = $('main');
   if (!DATA) { m.innerHTML = `<div class="msg">${esc(t.noData)}<br><br><button class="mini go" onclick="openDlg()">${esc(t.open)}</button></div>`; return; }
   const docs = DATA.docs.filter(d => d.proc === r.proc);
-  const doc = docs.length === 1 ? docs[0] : docs.find(d => d.key === r.key);
+  const doc = docs.find(d => d.key === r.key);
   if (!docs.length) { m.innerHTML = `<div class="msg">${esc(t.none)}</div>`; return; }
-  if (!doc) {   // 手順書が2つ以上：一覧から選ぶ
+  if (!doc) {   // まず一覧を出し、選んだ手順書を開く（1つだけでも一覧から）
     m.innerHTML = `<h2>${esc(t.pick)}</h2>` + docs.map(d =>
       `<button class="card" data-k="${esc(d.key)}">${esc(title(d))}<small>${d.steps.length} ${esc(t.steps)}</small></button>`).join('');
     m.querySelectorAll('.card').forEach(b => b.onclick = () => go(r.proc, b.dataset.k));
     return;
   }
-  m.innerHTML = (docs.length > 1 ? `<button class="mini gray" onclick="go('${r.proc}')">${esc(t.list)}</button>` : '')
+  m.innerHTML = `<button class="mini gray" onclick="go('${r.proc}')">${esc(t.list)}</button>`
     + `<h2>${esc(title(doc))}</h2>`
     + doc.steps.map((s, i) => `<div class="step"><div class="no">${i + 1}</div><div class="body">
         <div class="tx">${esc(tx(s.text))}</div>
