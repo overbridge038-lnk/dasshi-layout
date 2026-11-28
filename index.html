@@ -1576,6 +1576,9 @@ renderTexts(); renderBlocks(); renderMascots();
 setTimeout(fit, 30);
 window.addEventListener('resize', () => clearTimeout(window._r) || (window._r = setTimeout(fit, 200)));
 requestAnimationFrame(tick);
+// 画面のファイルをタブレットに入れておく（ネットなしでも開ける。sw.js）。https のときだけ
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>

@@ -127,7 +127,7 @@ const I18N = {
        close:'閉じる', loaded:'手順書を読み込みました', savedAt:'このタブレットの手順書：', never:'まだ読み込んでいません',
        count:'（{n}件）', clear:'🗑 保存を消す', clearQ:'このタブレットに保存した手順書を消しますか？', cleared:'消しました',
        old:'⚠️ {d}日、更新していません。⚙ から読み込んでください', warn:'読めなかったところ（スプレッドシートを直してください）：',
-       hint:'パスワードは、このタブレットに保存しません。読み込んだ手順書はこのタブレットに保存され、ネットなしでも見られます。',
+       hint:'パスワードは、このタブレットに保存しません。読み込んだ手順書はこのタブレットに保存され、ネットなしでも見られます。シークレット（プライベート）モードでは、閉じると消えるので使わないでください。',
        errUrl:'GAS の URL を入れてください', errPw:'パスワードがちがいます', errLock:'まちがいが多いので、10分ほど待ってください',
        errNet:'つながりません。Wi-Fi を確かめてください（保存した手順書は見られます）', errNoPw:'GAS にパスワードが設定されていません',
        errSheet:'「手順」シートがありません', errBad:'手順書を読めませんでした', errSave:'このタブレットに保存できませんでした' },
@@ -138,7 +138,7 @@ const I18N = {
        close:'Tutup', loaded:'Prosedur sudah dimuat', savedAt:'Prosedur di tablet ini: ', never:'Belum dimuat',
        count:' ({n})', clear:'🗑 Hapus simpanan', clearQ:'Hapus prosedur yang disimpan di tablet ini?', cleared:'Sudah dihapus',
        old:'⚠️ Tidak diperbarui selama {d} hari. Muat dari ⚙', warn:'Bagian yang tidak terbaca (perbaiki spreadsheet):',
-       hint:'Kata sandi tidak disimpan di tablet ini. Prosedur yang dimuat disimpan di tablet ini dan bisa dilihat tanpa internet.',
+       hint:'Kata sandi tidak disimpan di tablet ini. Prosedur yang dimuat disimpan di tablet ini dan bisa dilihat tanpa internet. Jangan gunakan mode penyamaran (pribadi), karena data hilang saat ditutup.',
        errUrl:'Masukkan URL GAS', errPw:'Kata sandi salah', errLock:'Terlalu banyak kesalahan. Tunggu sekitar 10 menit',
        errNet:'Tidak tersambung. Periksa Wi-Fi (prosedur yang disimpan tetap bisa dilihat)', errNoPw:'Kata sandi belum diatur di GAS',
        errSheet:'Tidak ada sheet "手順"', errBad:'Prosedur tidak bisa dibaca', errSave:'Tidak bisa menyimpan di tablet ini' },
@@ -149,7 +149,7 @@ const I18N = {
        close:'Isara', loaded:'Na-load na ang pamamaraan', savedAt:'Pamamaraan sa tablet na ito: ', never:'Hindi pa naka-load',
        count:' ({n})', clear:'🗑 Burahin ang naka-save', clearQ:'Burahin ang pamamaraang naka-save sa tablet na ito?', cleared:'Nabura na',
        old:'⚠️ {d} araw nang hindi na-update. I-load mula sa ⚙', warn:'Mga hindi nabasa (ayusin ang spreadsheet):',
-       hint:'Hindi sine-save ang password sa tablet na ito. Ang na-load na pamamaraan ay naka-save sa tablet at makikita kahit walang internet.',
+       hint:'Hindi sine-save ang password sa tablet na ito. Ang na-load na pamamaraan ay naka-save sa tablet at makikita kahit walang internet. Huwag gumamit ng incognito (private) mode, dahil mabubura ito kapag isinara.',
        errUrl:'Ilagay ang URL ng GAS', errPw:'Mali ang password', errLock:'Masyadong maraming mali. Maghintay ng mga 10 minuto',
        errNet:'Hindi makakonekta. Tingnan ang Wi-Fi (makikita pa rin ang naka-save)', errNoPw:'Walang password na naka-set sa GAS',
        errSheet:'Walang sheet na "手順"', errBad:'Hindi mabasa ang pamamaraan', errSave:'Hindi ma-save sa tablet na ito' },
@@ -160,7 +160,7 @@ const I18N = {
        close:'Close', loaded:'Work steps loaded', savedAt:'Work steps on this tablet: ', never:'Not loaded yet',
        count:' ({n})', clear:'🗑 Delete saved data', clearQ:'Delete the work steps saved on this tablet?', cleared:'Deleted',
        old:'⚠️ Not updated for {d} days. Load from ⚙', warn:'Could not read (please fix the spreadsheet):',
-       hint:'The password is not saved on this tablet. Loaded work steps are saved on this tablet and can be viewed without internet.',
+       hint:'The password is not saved on this tablet. Loaded work steps are saved on this tablet and can be viewed without internet. Do not use incognito (private) mode: the data is erased when it is closed.',
        errUrl:'Enter the GAS URL', errPw:'Wrong password', errLock:'Too many mistakes. Please wait about 10 minutes',
        errNet:'Cannot connect. Check the Wi-Fi (saved work steps can still be viewed)', errNoPw:'No password is set in GAS',
        errSheet:'There is no "手順" sheet', errBad:'Could not read the work steps', errSave:'Could not save on this tablet' }
@@ -199,6 +199,30 @@ async function dbDo(mode, fn) {
 const dbGet = k => dbDo('readonly', st => st.get(k));
 const dbPut = (k, v) => dbDo('readwrite', st => st.put(v, k));
 const dbDel = k => dbDo('readwrite', st => st.delete(k));
+// 保存は2か所（IndexedDB と localStorage）。片方が消えても、もう片方から出す（消えるムダをふせぐ）
+const LS_KEY = 'dasshi_tejun_data';
+async function saveData(data) {
+  let ok = false;
+  try { await dbPut('data', data); ok = true; } catch(e) {}
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); ok = true; }
+  catch(e) {   // 入りきらないときは、写真なしで文だけでも残す
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ ...data, photos: {} })); ok = true; } catch(e2) {}
+  }
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(e) {}
+  return ok;
+}
+async function loadData() {
+  let d = null, ls = null;
+  try { d = await dbGet('data'); } catch(e) {}
+  try { ls = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e) {}
+  if (!d) return ls;
+  if (ls && ls.at > d.at) return { ...ls, photos: Object.keys(ls.photos || {}).length ? ls.photos : d.photos };
+  return d;
+}
+async function clearSaved() {
+  try { await dbDel('data'); } catch(e) {}
+  try { localStorage.removeItem(LS_KEY); } catch(e) {}
+}
 
 // ===== 画面 =====
 function route() {
@@ -270,7 +294,7 @@ async function load() {
     const photos = {};
     for (const [id, src] of Object.entries(res.photos || {})) photos[id] = await shrink(src);
     const data = { at: res.at || new Date().toISOString(), docs: res.docs || [], photos, warn: res.warn || [] };
-    try { await dbPut('data', data); } catch(e) { toast(t.errSave); return; }
+    if (!await saveData(data)) { toast(t.errSave); return; }
     DATA = data; $('pw').value = ''; render(); renderInfo();
     toast(t.loaded + (data.warn.length ? ' ⚠️' : ''));
     if (!data.warn.length) closeDlg();
@@ -295,14 +319,17 @@ function shrink(src) {
 async function clearData() {
   const t = T();
   if (!confirm(t.clearQ)) return;
-  try { await dbDel('data'); } catch(e) {}
+  await clearSaved();
   DATA = null; render(); renderInfo(); toast(t.cleared);
 }
 
 window.addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('big').style.display = 'none'; closeDlg(); } });
 render();
-dbGet('data').then(d => { if (d) { DATA = d; render(); } }).catch(() => {});
+loadData().then(d => { if (d) { DATA = d; render(); } });
+// 画面のファイルをタブレットに入れておく（ネットなしでも開ける。sw.js）。https のときだけ
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
