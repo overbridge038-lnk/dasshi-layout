@@ -860,7 +860,7 @@ function tickLift(p, id, now, dt) {
    ※ 個数は動きで見せるためのお話です（本当の在庫数ではありません。保存もしません）
    流れ：リフト → 投入バッファ → 投入担当がハンガーに掛ける → コンベアで脱脂 → 取出し担当がおろす
         → 完成品置き → 集荷スタッフが集荷エリアのリフト側に山積み → 5個でリフトが出荷レーンへ ===== */
-const IN_CAP = 6, IN_LOW = 2, OUT_CAP = 6, PILE_CAP = 5, CV_GAP = 70, CV_SPEED = 15, CONV_BG = '#93c5fd';
+const IN_CAP = 6, IN_LOW = 4, OUT_CAP = 6, PILE_CAP = 5, CV_GAP = 70, CV_SPEED = 15, CONV_BG = '#93c5fd';
 const CV = {in:IN_CAP, out:0, pile:0, off:0, hs:[], geo:'', layer:null, ov:{}, jobs:[], ngAt:0};
 const roleName = r => T()[{in:'roleIn', out:'roleOut'}[r] || 'rolePat'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -945,7 +945,7 @@ function cvBadge(key, b, n, cap, kind, warn, call) {     // 個数の表示（�
 }
 function cvBadges(c) {
   const t = T(), on = c.ok;
-  cvBadge('in', on && c.inB, CV.in, IN_CAP, 'mat', CV.in === 0 && t.noMat);
+  cvBadge('in', on && c.inB, CV.in, IN_CAP, 'mat');   // 素材なしの表示は出さない（早めに補充する）
   cvBadge('out', on && c.outB, CV.out, OUT_CAP, 'fin', CV.out >= OUT_CAP && t.full);
   cvBadge('pile', on && c.P, CV.pile, PILE_CAP, 'fin', false, CV.pile >= PILE_CAP && t.waitLift);
 }
@@ -1026,7 +1026,7 @@ function liftPath(p, id, goal) {
 function cvJobs(c, now) {
   if (!c.ok) { CV.jobs.forEach(j => { const p = live.get(j.lift); if (p) { p.job = null; p.carry = null; } }); CV.jobs = []; return; }
   const has = t => CV.jobs.some(j => j.type === t);
-  if (CV.in <= IN_LOW && !has('refill')) CV.jobs.push({type:'refill', lift:null, retry:0});
+  if (CV.in <= IN_LOW && !has('refill')) CV.jobs.unshift({type:'refill', lift:null, retry:0});   // 補充は出荷より先にする
   if (CV.pile >= PILE_CAP && c.A && c.lane && !has('collect')) CV.jobs.push({type:'collect', lift:null, retry:0});
   CV.jobs.forEach(j => {                                 // 手が空いているリフトにまかせる（リフトは1台なら順番に）
     if (j.lift !== null && !live.get(j.lift)) j.lift = null;
