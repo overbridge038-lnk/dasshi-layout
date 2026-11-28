@@ -860,7 +860,7 @@ function tickLift(p, id, now, dt) {
    ※ 個数は動きで見せるためのお話です（本当の在庫数ではありません。保存もしません）
    流れ：リフト → 投入バッファ → 投入担当がハンガーに掛ける → コンベアで脱脂 → 取出し担当がおろす
         → 完成品置き → 集荷スタッフが集荷エリアのリフト側に山積み → 5個でリフトが出荷レーンへ ===== */
-const IN_CAP = 6, IN_LOW = 4, OUT_CAP = 6, PILE_CAP = 5, CV_GAP = 70, CV_SPEED = 15, CONV_BG = '#93c5fd';
+const IN_CAP = 8, IN_LOW = 5, OUT_CAP = 6, PILE_CAP = 5, CV_GAP = 70, CV_SPEED = 15, CONV_BG = '#93c5fd';
 const CV = {in:IN_CAP, out:0, pile:0, off:0, hs:[], geo:'', layer:null, ov:{}, jobs:[], ngAt:0};
 const roleName = r => T()[{in:'roleIn', out:'roleOut'}[r] || 'rolePat'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1053,7 +1053,7 @@ function tickJobLift(p, id, now, dt, c) {
     else {
       const [tx, ty] = p.path[0];
       if (!liftFree(tx, ty, id)) p.path = null;           // 置き場が動いた：道をさがしなおす
-      else { const v = 80 * dt, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+      else { const v = 110 * dt, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
         if (d <= v) { p.x = tx; p.y = ty; } else { p.x += dx / d * v; p.y += dy / d * v; }
         if (Math.abs(dx) > .5) p.left = dx < 0; p.mode = 'walk'; }
     }
