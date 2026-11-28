@@ -109,6 +109,17 @@
   .ms.hop { animation:hop .5s; }
   @keyframes hop { 40% { transform:translateY(-22px); } }
   body.editing .ms { opacity:.35; pointer-events:none; }
+  /* 出勤・退勤の演出（交代の見える化）：上からぴょんと出る／手をふって小さくなって消える */
+  .ms.dIn { animation:msIn .9s ease-out; }
+  @keyframes msIn { 0% { transform:translateY(-46px) scale(.2); opacity:0; } 55% { transform:translateY(4px) scale(1.18); opacity:1; }
+                    75% { transform:translateY(-6px) scale(.95); } 100% { transform:none; } }
+  .ms.dOut { animation:msOut 1.6s ease-in forwards; }
+  @keyframes msOut { 0%,15% { transform:none; } 25% { transform:translateY(-14px); } 35% { transform:none; } 45% { transform:translateY(-14px); }
+                     55% { transform:none; opacity:1; } 100% { transform:translateY(-30px) scale(.1); opacity:0; } }
+  .ms .fx { position:absolute; left:50%; top:-26px; transform:translateX(-50%); font-size:24px; pointer-events:none;
+            animation:fxUp 1.6s ease-out forwards; }
+  @keyframes fxUp { 0% { opacity:0; transform:translate(-50%,10px) scale(.5); } 20% { opacity:1; transform:translate(-50%,0) scale(1.2); }
+                    80% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-24px) scale(1); } }
   /* リフトのマスコット（何も置いていない床＝リフト走行エリアを走る） */
   .ms.lift { width:70px; height:52px; }
   .ms.lift .wh { transform-box:fill-box; transform-origin:center; }
@@ -158,7 +169,8 @@
                    20% { transform:translateX(-50%) scale(1); } 85% { opacity:1; } 100% { opacity:0; } }
   /* トースト */
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; border:2px solid #f472b6;
-           padding:10px 18px; border-radius:14px; font-weight:bold; font-size:16px; display:none; z-index:100; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+           padding:10px 18px; border-radius:14px; font-weight:bold; font-size:16px; display:none; z-index:100; box-shadow:0 6px 20px rgba(0,0,0,.5);
+           white-space:pre-line; text-align:center; text-wrap:balance; max-width:92vw; }
   /* 作業手順メニュー（4つの工程） */
   #tjMenu { display:none; position:fixed; z-index:60; background:#1f2937; border:3px solid #f472b6; border-radius:16px; padding:10px;
             grid-template-columns:1fr 1fr; gap:8px; box-shadow:0 10px 30px rgba(0,0,0,.6); }
@@ -324,7 +336,7 @@ const CATS = {
 
 /* ===== 画面の言葉 ===== */
 const I18N = {
-  ja:{ tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
+  ja:{ dutyIn:'👋 出勤：{n}', dutyOut:'🙇 おつかれさま：{n}', nameSep:'・', tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
        editing:'✏️ 編集中：マス目に沿って移動／黄色い角でサイズ変更／× で削除。終わったら「編集おわり」', selT:'🎯 選んだブロック',
        dup:'📄 コピー', del:'🗑 削除', addT:'➕ ブロックを追加', addH:'色を押すと画面の真ん中に追加されます',
        toolT:'💾 保存・共有', exp:'⬇ ファイルに保存', imp:'⬆ ファイルを読込', print:'🖨 印刷', reset:'初期化',
@@ -336,7 +348,7 @@ const I18N = {
        ship:['8時 パネル出荷 → 10時に戻ってパネル素材を引いてくる。出荷後、パネル在庫をパネル出荷レーンへ移動',
              '8時 BC向け1便（出荷レーンに置いてある）','10時すぎ BC向け2便（出荷レーン）','10時 ニイテック出荷（夜勤で準備）',
              '18時 BC向け3便（一時置き場に置く。出荷レーンには1便が置いてある）','19時 ニイテック出荷（昼が準備・夜が確認）','21時 BC向け4便（1便の前に置く）'] },
-  id:{ tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
+  id:{ dutyIn:'👋 Mulai kerja: {n}', dutyOut:'🙇 Terima kasih, selesai kerja: {n}', nameSep:', ', tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
        editing:'✏️ Mode edit: seret untuk pindah / sudut kuning untuk ubah ukuran / × untuk hapus', selT:'🎯 Blok terpilih',
        dup:'📄 Salin', del:'🗑 Hapus', addT:'➕ Tambah blok', addH:'Tekan warna untuk menambah di tengah layar',
        toolT:'💾 Simpan & bagi', exp:'⬇ Simpan file', imp:'⬆ Buka file', print:'🖨 Cetak', reset:'Reset',
@@ -348,7 +360,7 @@ const I18N = {
        ship:['08:00 Kirim panel → kembali 10:00 bawa material panel. Setelah kirim, pindahkan stok panel ke jalur kirim panel',
              '08:00 BC rit 1 (sudah di jalur kirim)','Lewat 10:00 BC rit 2 (jalur kirim)','10:00 Kirim Niytec (disiapkan shift malam)',
              '18:00 BC rit 3 (taruh di tempat sementara; rit 1 ada di jalur kirim)','19:00 Kirim Niytec (siang siapkan, malam cek)','21:00 BC rit 4 (taruh di depan rit 1)'] },
-  tl:{ tj:'📋 Pamamaraan sa Trabaho', tjKake:'Pagsasabit', tjKensa:'Inspeksyon', tjLift:'Forklift', tjShuka:'Pagkolekta', title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
+  tl:{ dutyIn:'👋 Pasok na: {n}', dutyOut:'🙇 Salamat sa trabaho: {n}', nameSep:', ', tj:'📋 Pamamaraan sa Trabaho', tjKake:'Pagsasabit', tjKensa:'Inspeksyon', tjLift:'Forklift', tjShuka:'Pagkolekta', title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
        editing:'✏️ Edit mode: i-drag para ilipat / dilaw na sulok para palakihin / × para burahin', selT:'🎯 Napiling block',
        dup:'📄 Kopyahin', del:'🗑 Burahin', addT:'➕ Magdagdag ng block', addH:'Pindutin ang kulay para idagdag sa gitna ng screen',
        toolT:'💾 I-save at ibahagi', exp:'⬇ I-save sa file', imp:'⬆ Buksan ang file', print:'🖨 I-print', reset:'I-reset',
@@ -360,7 +372,7 @@ const I18N = {
        ship:['8:00 Padala ng panel → babalik 10:00 dala ang materyales. Pagkatapos, ilipat ang panel stock sa panel lane',
              '8:00 BC biyahe 1 (nasa shipping lane)','Lampas 10:00 BC biyahe 2 (shipping lane)','10:00 Padala sa Niytec (inihanda ng night shift)',
              '18:00 BC biyahe 3 (sa pansamantalang lagayan; nasa lane ang biyahe 1)','19:00 Padala sa Niytec (araw naghanda, gabi nag-check)','21:00 BC biyahe 4 (sa harap ng biyahe 1)'] },
-  en:{ tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
+  en:{ dutyIn:'👋 Clocked in: {n}', dutyOut:'🙇 Good work today: {n}', nameSep:', ', tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
        editing:'✏️ Editing: drag to move / yellow corner to resize / × to delete. Press "Done" when finished', selT:'🎯 Selected block',
        dup:'📄 Copy', del:'🗑 Delete', addT:'➕ Add block', addH:'Tap a color to add it in the middle of the screen',
        toolT:'💾 Save & share', exp:'⬇ Save to file', imp:'⬆ Load file', print:'🖨 Print', reset:'Reset',
@@ -598,7 +610,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 const snap = v => Math.round(v / G) * G;
 const catOf = b => CATS[b.cat] || CATS.other;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2200); }
+function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
 
 /* ===== 元に戻す（削除・移動のやり直し＝失敗しても大丈夫） ===== */
 function pushUndo() { undoStack.push(JSON.stringify(S.blocks)); if (undoStack.length > 30) undoStack.shift(); $('bUndo').disabled = false; }
@@ -821,7 +833,7 @@ function showName(m, el) {
   el.appendChild(n); setTimeout(() => n.remove(), 2200);
   el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
 }
-function setCls(p) { p.el.className = 'ms ' + p.mode + (p.kind === 'lift' ? ' lift' : '') + (p.left ? ' left' : '') + (p.carry ? ' carry-' + p.carry : '') + (p.el.classList.contains('hop') ? ' hop' : ''); }
+function setCls(p) { p.el.className = 'ms ' + p.mode + (p.kind === 'lift' ? ' lift' : '') + (p.left ? ' left' : '') + (p.carry ? ' carry-' + p.carry : '') + (p.el.classList.contains('hop') ? ' hop' : '') + (p.fxCls ? ' ' + p.fxCls : ''); }
 
 /* 働く時間（夜勤のように日をまたぐ時間も入れられる。はじめと終わりが同じなら24時間） */
 const toMin = v => { const r = /^(\d{1,2}):(\d{2})/.exec(v || ''); return r ? +r[1] * 60 + +r[2] : null; };
@@ -838,6 +850,13 @@ const timeOpts = v => (TIMES.includes(v) ? TIMES : [...TIMES, v].sort())
   .map(x => `<option value="${esc(x)}"${x === v ? ' selected' : ''}>${esc(hm(x))}</option>`).join('');
 const areaOf = kind => kind === 'pick' ? S.blocks.find(b => b.cat === 'shipArea') : lineBlock();
 /* スタッフ：ラインスタッフは脱脂ライン、集荷スタッフは集荷エリアの中を上下左右に歩く。時間外は出ない */
+// 出勤：上からぴょんと出る＋✨／退勤：手をふる＋👋 のあと、小さくなって消える
+function dutyFx(p, on, now) {
+  p.fxCls = on ? 'dIn' : 'dOut'; p.fxUntil = now + (on ? 900 : 1600);
+  p.leaveUntil = on ? 0 : now + 1600;
+  const fx = document.createElement('span'); fx.className = 'fx'; fx.textContent = on ? '✨' : '👋';
+  p.el.appendChild(fx); setTimeout(() => fx.remove(), 1700);
+}
 function tickStaff(p, now, dt, L) {
   p.el.style.display = L ? '' : 'none';
   if (!L) return;
@@ -1115,8 +1134,16 @@ function tick(now) {
   });
   const c = cvCtx(), ridx = {};
   cvUpdate(c, dt); cvJobs(c, now); cvBadges(c);
+  const dIn = [], dOut = [];
   S.mascots.forEach(m => {
     const p = live.get(m.id); if (!p || !p.el) return;
+    if (p.kind !== 'lift') {                             // 出勤・退勤（時間になったら出る・消える）を見つける
+      const on = onDuty(m, mins);
+      if (p.duty !== undefined && p.duty !== on) {       // 開いたときは演出しない（変わったときだけ）
+        dutyFx(p, on, now); (on ? dIn : dOut).push(m.name || '？');
+      }
+      p.duty = on;
+    }
     if (p.kind === 'lift') { if (p.job) tickJobLift(p, m.id, now, dt, c); else tickLift(p, m.id, now, dt); }
     else {
       const on = onDuty(m, mins);
@@ -1128,11 +1155,17 @@ function tick(now) {
           const B = A[m.kind]; cvRelease(p); if (B && p.ax != null) { p.x = p.ax - 29 - B.x; p.y = p.ay - 70 - B.y; }
         }
         p.ax = null;
-        tickStaff(p, now, dt, on ? A[m.kind] : null);   // 時間外はマップに出さない
+        if (p.leaveUntil > now) { p.el.style.display = ''; p.mode = ''; }   // 退勤の演出が終わるまでは、その場に残す
+        else tickStaff(p, now, dt, on ? A[m.kind] : null);   // 時間外はマップに出さない
       }
     }
+    if (p.fxCls && now > p.fxUntil) p.fxCls = '';
     setCls(p);
   });
+  if (dIn.length || dOut.length) {                       // 交代はトーストで知らせる（見える化）
+    const t = T(), j = a => a.join(t.nameSep);
+    toast([dIn.length ? t.dutyIn.replace('{n}', j(dIn)) : '', dOut.length ? t.dutyOut.replace('{n}', j(dOut)) : ''].filter(Boolean).join('\n'), 4000);   // 出勤と退勤は1行ずつ
+  }
   requestAnimationFrame(tick);
 }
 function renderMsList() {
