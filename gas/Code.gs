@@ -1,7 +1,10 @@
 /**
  * 脱脂 作業手順書 — GAS（Google Apps Script）側のしくみ
  *
- * ・手順書は、このスクリプトを入れた Google スプレッドシートの「手順」シートに書きます。
+ * ・手順書は、Google スプレッドシートの「手順」シートに書きます。
+ *   スプレッドシートの「拡張機能」→「Apps Script」から作ったときは、そのスプレッドシートを読みます。
+ *   単体で作ったときは、スクリプト プロパティの SHEET_ID にスプレッドシートのID
+ *   （URL の /d/ と /edit のあいだ）を入れます。
  * ・写真は Google Drive に置き、「写真」列にファイルの名前（例 lift01.jpg）かリンクを書きます。
  * ・パスワードは、このファイルには書きません。
  *   エディタの「プロジェクトの設定」→「スクリプト プロパティ」に PASSWORD を入れます。
@@ -44,13 +47,23 @@ function doPost(e) {
   return out(readDocs());
 }
 
+/** 読むスプレッドシート：つながっているもの → なければ SHEET_ID のもの */
+function book() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) return ss;
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  return id ? SpreadsheetApp.openById(id.trim()) : null;
+}
+
 function out(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /** 「手順」シートを読み、手順書の一覧にします。おかしな行は飛ばして warn で知らせます（自働化）。 */
 function readDocs() {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET);
+  let ss = null;
+  try { ss = book(); } catch (x) {}
+  const sh = ss && ss.getSheetByName(SHEET);
   if (!sh) return { ok: false, err: 'nosheet' };
   const rows = sh.getDataRange().getValues();
   const docs = {}, order = [], photos = {}, warn = [];
@@ -109,9 +122,10 @@ function photo(fid, at, warn) {
 
 /** はじめに1回だけ実行：「手順」シートを作り、見出しとサンプルを入れます。 */
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book();
+  if (!ss) throw new Error('スプレッドシートが見つかりません。SHEET_ID を入れてください');
   let sh = ss.getSheetByName(SHEET);
-  if (sh) { SpreadsheetApp.getUi().alert('「' + SHEET + '」シートはもうあります。'); return; }
+  if (sh) { Logger.log('「' + SHEET + '」シートはもうあります。'); return; }
   sh = ss.insertSheet(SHEET);
   sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#fde68a');
   sh.setFrozenRows(1);
@@ -125,4 +139,13 @@ function setup() {
   sh.getRange(2, 1, 500, 1).setDataValidation(proc);
   sh.setColumnWidths(4, 8, 220);
   sh.getRange(1, 1, 503, HEAD.length).setWrap(true).setVerticalAlignment('top');
+}
+
+/** 確かめ用：エディタで実行すると、読んだ手順書の数と読めなかったところを「実行ログ」に出します。 */
+function check() {
+  const r = readDocs();
+  if (!r.ok) { Logger.log('NG：' + r.err + '（nosheet＝「手順」シートが見つかりません）'); return; }
+  Logger.log('手順書 ' + r.docs.length + ' 件：' + r.docs.map(d => d.key + '（' + d.steps.length + '手順）').join('、'));
+  Logger.log('写真 ' + Object.keys(r.photos).length + ' 枚');
+  Logger.log(r.warn.length ? '読めなかったところ：' + r.warn.join(' / ') : '読めなかったところ：なし');
 }
