@@ -120,6 +120,36 @@
   @keyframes forkUp { from { transform:translateY(0); } to { transform:translateY(-12px); } }
   .ms.lift .spark { display:none !important; }
   .ms.lift .name { bottom:56px; }
+  /* 持っている荷物（緑＝素材、銀＝完成品） */
+  .carry { display:none; position:absolute; left:50%; top:-6px; width:16px; height:12px; transform:translateX(-50%); border-radius:3px;
+           border:1px solid rgba(0,0,0,.45); box-shadow:0 1px 2px rgba(0,0,0,.4); pointer-events:none; }
+  .ms.carry-mat .carry { display:block; background:#92d050; }
+  .ms.carry-fin .carry { display:block; background:linear-gradient(135deg,#ffffff,#94a3b8); }
+  .ms.lift .carry { left:80%; top:10px; width:18px; height:14px; }
+  .mface .carry { display:none !important; }
+  /* 周回コンベア（脱脂ラインの中） */
+  .cvLayer { position:absolute; inset:0; z-index:3; pointer-events:none; }
+  .cvLayer svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .cvLayer .rail { fill:none; stroke:#93c5fd; stroke-width:10; stroke-linejoin:round; opacity:.9; }
+  .cvLayer .rail2 { fill:none; stroke:#1e3a8a; stroke-width:2; stroke-dasharray:8 10; animation:railGo 1s linear infinite; }
+  @keyframes railGo { to { stroke-dashoffset:-18; } }
+  .cvLayer .tag { position:absolute; transform:translate(-50%,-50%); font-size:11px; font-weight:bold; color:#fff; background:#1e3a8a;
+                  border:2px solid #93c5fd; border-radius:8px; padding:0 5px; white-space:nowrap; }
+  .hg { position:absolute; left:0; top:0; width:14px; height:22px; margin:-3px 0 0 -7px; }
+  .hg::before { content:""; position:absolute; left:6px; top:0; width:2px; height:9px; background:#cbd5e1; }
+  .hg i { display:none; position:absolute; left:0; top:8px; width:14px; height:12px; border-radius:2px; border:1px solid rgba(0,0,0,.4); }
+  .hg.raw i { display:block; background:#92d050; }
+  .hg.done i { display:block; background:linear-gradient(135deg,#ffffff,#94a3b8); box-shadow:0 0 6px #fff; }
+  /* 個数（投入バッファ・完成品置き・山積み）と、異常のアンドン */
+  .cnt { position:absolute; z-index:30; pointer-events:none; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:2px; }
+  .cnt .stack { display:flex; flex-wrap:wrap-reverse; justify-content:center; gap:1px; max-width:100%; }
+  .cnt i { display:block; width:10px; height:7px; border-radius:2px; border:1px solid rgba(0,0,0,.35); }
+  .cnt i.mat { background:#92d050; } .cnt i.fin { background:linear-gradient(135deg,#ffffff,#94a3b8); }
+  .cnt.pile .stack { flex-direction:column-reverse; flex-wrap:nowrap; } .cnt.pile i { width:22px; height:8px; }
+  .cnt b { font-size:11px; background:rgba(17,24,39,.85); color:#fff; border-radius:6px; padding:0 4px; white-space:nowrap; margin-top:1px; }
+  .cnt.warn b { background:#e11d48; animation:blink .5s infinite alternate; }
+  .cnt.call b { background:#f59e0b; color:#111; }
+  .row select.role { flex:0 0 78px; font-size:13px; padding:6px 3px; }
   .name { position:absolute; left:50%; bottom:80px; transform:translateX(-50%); white-space:nowrap; pointer-events:none;
           background:#fff; color:#be185d; border:3px solid #ec4899; border-radius:14px; padding:3px 10px; font-size:16px; font-weight:900;
           box-shadow:0 3px 0 #9d174d; animation:pop 2.2s forwards; }
@@ -149,7 +179,7 @@
   }
   /* 印刷：レイアウト図だけを出す */
   @media print {
-    header, aside, #editBar, #toast, .ms { display:none !important; }
+    header, aside, #editBar, #toast, .ms, .cnt, .hg, .cvLayer .tag { display:none !important; }
     body, #view { background:#fff; overflow:visible; height:auto; }
     #stage { box-shadow:none; }
   }
@@ -265,6 +295,8 @@ const CATS = {
   daisha:  {bg:'#31869b', fg:'#fff',    ja:'代車管理の在庫', id:'Stok troli pengganti', tl:'Stock ng kapalit na cart', en:'Spare cart stock'},
   hasu:    {bg:'#da9694', fg:'#450a0a', ja:'端数', id:'Sisa (pecahan)', tl:'Sobra / tira', en:'Odd lot'},
   temp:    {bg:'#fde9d9', fg:'#431407', ja:'出荷一時置き', id:'Tempat sementara kirim', tl:'Pansamantalang lagayan', en:'Shipping temp area'},
+  inBuf:   {bg:'#ccff99', fg:'#14532d', ja:'投入バッファ', id:'Buffer input', tl:'Buffer ng input', en:'Input buffer'},
+  outBuf:  {bg:'#ffd966', fg:'#422006', ja:'完成品置き', id:'Tempat barang jadi', tl:'Lagayan ng tapos na produkto', en:'Finished goods rack'},
   line:    {bg:'#1f4e79', fg:'#fff',    ja:'脱脂ライン', id:'Lini degreasing', tl:'Linya ng degreasing', en:'Degreasing line'},
   pillar:  {bg:'#000000', fg:'#fff',    ja:'柱', id:'Tiang', tl:'Haligi', en:'Pillar'},
   wall:    {bg:'#808080', fg:'#fff',    ja:'壁', id:'Dinding', tl:'Pader', en:'Wall'},
@@ -411,6 +443,28 @@ Object.assign(I18N.en, { pkT:'📦 Pickup staff', pkAdd:'➕ Add pickup staff', 
   pkH:'Works in the pickup area. Not shown on the map outside working hours. Tap for the name',
   noPick:'No pickup area block, pickup staff are resting' });
 
+/* ===== コンベア・役割・運搬の言葉 ===== */
+Object.assign(I18N.ja, { roleIn:'投入', roleOut:'取出し', rolePat:'巡回', noMat:'素材なし', full:'満杯', waitLift:'リフト待ち', wash:'脱脂',
+  liftNG:'リフトが行けません（通り道がふさがっています）',
+  msH:'役割：投入＝素材をハンガーに掛ける、取出し＝完成品をおろす、巡回＝ラインを見回る。時間外はマップに出ません',
+  pkH:'完成品置きから集荷エリアのリフト側へ運んで山積みします。時間外はマップに出ません',
+  lfH:'ふだんは空いている床を走ります。素材が減る・山積みが5個たまると、自動で運びます。タップで名前' });
+Object.assign(I18N.id, { roleIn:'Input', roleOut:'Ambil', rolePat:'Patroli', noMat:'Material habis', full:'Penuh', waitLift:'Tunggu forklift', wash:'Degreasing',
+  liftNG:'Forklift tidak bisa lewat (jalan tertutup)',
+  msH:'Peran: Input = gantung material, Ambil = turunkan barang jadi, Patroli = keliling lini. Di luar jam kerja tidak tampil',
+  pkH:'Bawa dari tempat barang jadi ke sisi forklift area pengumpulan lalu tumpuk. Di luar jam kerja tidak tampil',
+  lfH:'Biasanya jalan di lantai kosong. Saat material sedikit atau tumpukan 5, otomatis mengangkut. Ketuk untuk nama' });
+Object.assign(I18N.tl, { roleIn:'Input', roleOut:'Kuha', rolePat:'Ronda', noMat:'Walang materyales', full:'Puno', waitLift:'Hinihintay ang forklift', wash:'Degreasing',
+  liftNG:'Hindi makadaan ang forklift (sarado ang daan)',
+  msH:'Tungkulin: Input = isabit ang materyales, Kuha = ibaba ang tapos na produkto, Ronda = libutin ang linya. Wala sa mapa sa labas ng oras',
+  pkH:'Dalhin mula sa lagayan ng tapos na produkto papunta sa gilid ng forklift at isalansan. Wala sa mapa sa labas ng oras',
+  lfH:'Karaniwang tumatakbo sa bakanteng sahig. Kapag kaunti na ang materyales o 5 na ang salansan, kusang magdadala. I-tap para sa pangalan' });
+Object.assign(I18N.en, { roleIn:'Load', roleOut:'Unload', rolePat:'Patrol', noMat:'No material', full:'Full', waitLift:'Waiting for forklift', wash:'Degreasing',
+  liftNG:'The forklift cannot get there (path blocked)',
+  msH:'Roles: Load = hang material, Unload = take off finished goods, Patrol = walk around the line. Not shown outside working hours',
+  pkH:'Carries from the finished goods rack to the forklift side of the pickup area and stacks. Not shown outside working hours',
+  lfH:'Usually drives on empty floor. Refills material and takes a stack of 5 to the shipping lane automatically. Tap for the name' });
+
 /* ===== 初期レイアウト（Excel「脱脂レイアウト」シートから作成。ここを書き換えれば初期配置を変えられる） =====
    [区分, 表示名, x, y, 幅, 高さ, 幅記号(A/B/C/D)] */
 const DEFAULT_LAYOUT = [
@@ -442,11 +496,13 @@ const DEFAULT_LAYOUT = [
   ['obara','小原小物素材エリア\nその他ゾーン',572,780,214,68], ['daisha','代車管理の在庫',572,882,214,34],
   ['other','ラック',572,916,70,38], ['hasu','端数',642,916,72,38], ['other','棚',714,916,72,38],
   ['line','脱脂ライン',820,576,710,378],
+  ['inBuf','投入バッファ',882,522,72,54], ['outBuf','完成品置き',834,738,54,90],   // 投入はラインの上（リフト側）、完成品置きはラインの左はし
   ['pillar','',526,24,20,20], ['pillar','',1030,34,20,20], ['pillar','',1522,40,20,20],
   ['pillar','',536,566,20,20], ['pillar','',1034,566,20,20], ['pillar','',1516,566,20,20]
 ];
 const DEFAULT_MASCOTS = ['サントソ','デウィ','アウン','佐藤','鈴木'];
-const DEFAULT_LIFTS = ['リフト1号','リフト2号','リフト3号'];
+const DEFAULT_LIFTS = ['リフト1号'];   // リフトは1台
+const DEFAULT_ROLES = {'サントソ':'in', 'デウィ':'in', 'アウン':'out', '佐藤':'out', '鈴木':'patrol'};   // 投入・取出し・巡回
 const LIFT_COLORS = ['#f59e0b','#ef4444','#22c55e','#3b82f6','#a855f7','#ec4899'];
 const HATS = ['#facc15','#f472b6','#38bdf8','#4ade80','#fb923c','#a78bfa','#f87171','#2dd4bf'];
 const SHIRTS = ['#3b82f6','#8b5cf6','#0ea5e9','#22c55e','#f97316','#ec4899','#64748b','#14b8a6'];
@@ -464,10 +520,10 @@ const mkBlocks = () => DEFAULT_LAYOUT.map(a => {
 const DEF_FROM = '08:00', DEF_TO = '17:00';   // 働く時間の初期値
 const DEFAULT_PICKERS = ['集荷1'];
 const mkPickers = () => DEFAULT_PICKERS.map((n,i) => ({id:uid++, kind:'pick', name:n, c:4 + i, from:DEF_FROM, to:DEF_TO}));
-const mkMascots = () => [...DEFAULT_MASCOTS.map((n,i) => ({id:uid++, kind:'man', name:n, c:i, from:DEF_FROM, to:DEF_TO})),
+const mkMascots = () => [...DEFAULT_MASCOTS.map((n,i) => ({id:uid++, kind:'man', name:n, c:i, from:DEF_FROM, to:DEF_TO, role:DEFAULT_ROLES[n] || 'patrol'})),
                          ...mkPickers(),
                          ...DEFAULT_LIFTS.map((n,i) => ({id:uid++, kind:'lift', name:n, c:i}))];
-const REV = 4;
+const REV = 5;
 
 let S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV};
 let lang = 'ja', editing = false, selId = null, Z = 1, undoStack = [];
@@ -491,6 +547,15 @@ function migrate() {
     S.blocks.forEach(b => { if (b.cat === 'shipArea' && b.label === '出荷エリア') b.label = '集荷エリア'; });
     if (!S.mascots.some(m => m.kind === 'pick')) S.mascots.push(...mkPickers());
     S.rev = 4;
+  }
+  if (S.rev < 5) {     // rev 5：投入バッファ・完成品置き、スタッフの役割、リフトは1台
+    DEFAULT_LAYOUT.filter(a => ['inBuf','outBuf'].includes(a[0]) && !S.blocks.some(b => b.cat === a[0])).forEach(a => {
+      const x = g(a[2]), y = g(a[3]);
+      S.blocks.push({id:uid++, cat:a[0], label:a[1], x, y, w:g(a[2]+a[4]) - x, h:g(a[3]+a[5]) - y, wd:''});
+    });
+    S.mascots.forEach(m => { if (m.kind === 'man' && !m.role) m.role = DEFAULT_ROLES[m.name] || 'patrol'; });
+    S.mascots = S.mascots.filter(m => !(m.kind === 'lift' && ['リフト2号','リフト3号'].includes(m.name)));   // 名前を変えていない2号・3号だけ消す
+    S.rev = 5;
   }
 }
 if ((S.rev || 0) < REV) { migrate(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
@@ -653,7 +718,7 @@ function mascotSVG(m) {
       <path d="M8.8 15.5 a11.2 10.5 0 0 1 22.4 0 z" fill="${hat}"/>
       <rect x="6.5" y="14.5" width="27" height="3.2" rx="1.6" fill="${hat}" stroke="rgba(0,0,0,.15)" stroke-width=".6"/>
       <rect x="18.6" y="5.6" width="2.8" height="9" rx="1.2" fill="rgba(255,255,255,.55)"/>
-    </g></svg><span class="spark">✨</span>`;
+    </g></svg><span class="spark">✨</span><span class="carry"></span>`;
 }
 function liftSVG(m) {
   const col = LIFT_COLORS[m.c % LIFT_COLORS.length];
@@ -673,7 +738,7 @@ function liftSVG(m) {
     <circle cx="33.5" cy="17.5" r="1.2" fill="#1f2937"/><ellipse cx="35.5" cy="19.8" rx="1.5" ry=".9" fill="#fda4af"/>
     <g class="wh"><circle cx="18" cy="41" r="7" fill="#111827"/><circle cx="18" cy="41" r="2.6" fill="#9ca3af"/><rect x="17.3" y="35" width="1.4" height="3" fill="#9ca3af"/></g>
     <g class="wh"><circle cx="44" cy="42" r="6" fill="#111827"/><circle cx="44" cy="42" r="2.2" fill="#9ca3af"/><rect x="43.3" y="37" width="1.4" height="2.6" fill="#9ca3af"/></g>
-  </svg>`;
+  </svg><span class="carry"></span>`;
 }
 const LW = 70, LH = 52;    // リフトの大きさ（当たり判定）
 const live = new Map();    // マスコットの動き（保存しない）
@@ -720,11 +785,11 @@ function showName(m, el) {
   const p = live.get(m.id); if (p) { p.mode = 'work'; p.until = performance.now() + 2300; }
   el.querySelectorAll('.name').forEach(n => n.remove());
   const n = document.createElement('div'); n.className = 'name';
-  n.textContent = (m.name || '？') + (m.kind === 'lift' ? '' : `　${hm(m.from || DEF_FROM)}〜${hm(m.to || DEF_TO)}`);
+  n.textContent = (m.name || '？') + (m.kind === 'man' ? `（${roleName(m.role)}）` : '') + (m.kind === 'lift' ? '' : `　${hm(m.from || DEF_FROM)}〜${hm(m.to || DEF_TO)}`);
   el.appendChild(n); setTimeout(() => n.remove(), 2200);
   el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
 }
-function setCls(p) { p.el.className = 'ms ' + p.mode + (p.kind === 'lift' ? ' lift' : '') + (p.left ? ' left' : '') + (p.el.classList.contains('hop') ? ' hop' : ''); }
+function setCls(p) { p.el.className = 'ms ' + p.mode + (p.kind === 'lift' ? ' lift' : '') + (p.left ? ' left' : '') + (p.carry ? ' carry-' + p.carry : '') + (p.el.classList.contains('hop') ? ' hop' : ''); }
 
 /* 働く時間（夜勤のように日をまたぐ時間も入れられる。はじめと終わりが同じなら24時間） */
 const toMin = v => { const r = /^(\d{1,2}):(\d{2})/.exec(v || ''); return r ? +r[1] * 60 + +r[2] : null; };
@@ -784,6 +849,216 @@ function tickLift(p, id, now, dt) {
   p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px';
   p.el.style.zIndex = 45 + Math.round(p.y / 10);
 }
+/* ===== 脱脂ラインの周回コンベアと、投入・取出し・集荷・リフトの連携
+   ※ 個数は動きで見せるためのお話です（本当の在庫数ではありません。保存もしません）
+   流れ：リフト → 投入バッファ → 投入担当がハンガーに掛ける → コンベアで脱脂 → 取出し担当がおろす
+        → 完成品置き → 集荷スタッフが集荷エリアのリフト側に山積み → 5個でリフトが出荷レーンへ ===== */
+const IN_CAP = 6, IN_LOW = 2, OUT_CAP = 6, PILE_CAP = 5, CV_GAP = 70, CV_SPEED = 15, CONV_BG = '#93c5fd';
+const CV = {in:IN_CAP, out:0, pile:0, off:0, hs:[], geo:'', layer:null, ov:{}, jobs:[], ngAt:0};
+const roleName = r => T()[{in:'roleIn', out:'roleOut'}[r] || 'rolePat'];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const cvOK = L => L && L.w >= 12 * G && L.h >= 8 * G;           // 小さすぎるラインにはコンベアを出さない
+// コンベアのレール（マスの真ん中を通る。Excelの図と同じ位置）
+const cvRect = L => ({x0:L.x + 5.5 * G, y0:L.y + 3.5 * G, x1:L.x + L.w - 2.5 * G, y1:L.y + L.h - 2.5 * G});
+function cvCtx() {
+  const L = lineBlock(), c = {L, ok:false, conv:false};
+  if (!cvOK(L)) return c;
+  const r = cvRect(L), tw = r.x1 - r.x0, rh = r.y1 - r.y0;
+  Object.assign(c, {r, conv:true, len:2 * (tw + rh),
+    inB:S.blocks.find(b => b.cat === 'inBuf'), outB:S.blocks.find(b => b.cat === 'outBuf'), A:S.blocks.find(b => b.cat === 'shipArea')});
+  c.lane = S.blocks.find(b => /出荷レーン/.test(b.label || '')) || S.blocks.find(b => b.cat === 'shipFin') || S.blocks.find(b => b.cat === 'stockFin');
+  // 投入はバッファの真下（上の辺）、取出しは完成品置きの横（左の辺）、脱脂がおわるのは下の辺のまん中
+  c.dIn = clamp((c.inB ? c.inB.x + c.inB.w / 2 : r.x0 + tw * .15) - r.x0, 12, tw - 12);
+  c.dOut = tw + rh + tw + clamp(r.y1 - (c.outB ? c.outB.y + c.outB.h / 2 : (r.y0 + r.y1) / 2), 12, rh - 12);
+  c.dDone = tw + rh + tw / 2;
+  c.ok = !!(c.inB && c.outB);
+  if (c.A) c.P = {x:c.A.x + c.A.w - 56, y:c.A.y + 2, w:54, h:Math.min(c.A.h - 4, 72)};   // 山積み：集荷エリアのリフト側（上）
+  return c;
+}
+function cvPt(c, d) {                                    // レールの上の位置（時計回り：上→右→下→左）
+  const {x0, y0, x1, y1} = c.r, tw = x1 - x0, rh = y1 - y0; d = ((d % c.len) + c.len) % c.len;
+  if (d < tw) return [x0 + d, y0]; d -= tw;
+  if (d < rh) return [x1, y0 + d]; d -= rh;
+  if (d < tw) return [x1 - d, y1]; d -= tw;
+  return [x0, y1 - d];
+}
+const cvDist = (c, a, b) => { const d = Math.abs(a - b) % c.len; return Math.min(d, c.len - d); };
+function cvHanger(c, d, st) {                            // 持ち場の前に来ているハンガー
+  const gap = c.len / CV.hs.length;
+  return CV.hs.find((h, i) => h.st === st && cvDist(c, CV.off + i * gap, d) < gap / 2);
+}
+function cvUpdate(c, dt) {
+  const st = $('stage');
+  if (!CV.layer || !CV.layer.isConnected) {
+    CV.layer = document.createElement('div'); CV.layer.className = 'cvLayer'; CV.geo = '';
+    CV.layer.innerHTML = '<svg><path class="rail"/><path class="rail2"/></svg><span class="tag" data-k="in"></span><span class="tag" data-k="out"></span><span class="tag" data-k="wash"></span>';
+    st.appendChild(CV.layer);
+  }
+  CV.layer.style.display = c.conv ? '' : 'none';
+  if (!c.conv) return;
+  const {x0, y0, x1, y1} = c.r, geo = [x0, y0, x1, y1, c.dIn, c.dOut, lang].join();
+  const n = Math.max(6, Math.floor(c.len / CV_GAP));
+  if (CV.hs.length !== n) {                              // ハンガーの数：はじめは 投入〜脱脂＝素材、脱脂〜取出し＝完成品
+    CV.layer.querySelectorAll('.hg').forEach(e => e.remove());
+    CV.hs = Array.from({length:n}, (_, i) => {
+      const e = document.createElement('div'); e.className = 'hg'; e.innerHTML = '<i></i>'; CV.layer.appendChild(e);
+      const d = (CV.off + i * c.len / n) % c.len, a = c.dIn, b = c.dDone, o = c.dOut;
+      return {el:e, st: d > a && d < b ? 'raw' : d >= b && d < o ? 'done' : 'empty'};
+    });
+  }
+  if (CV.geo !== geo) {
+    CV.geo = geo;
+    const path = `M${x0} ${y0} H${x1} V${y1} H${x0} Z`;
+    CV.layer.querySelectorAll('path').forEach(e => e.setAttribute('d', path));
+    const t = T(), tag = (k, txt, [x, y]) => { const e = CV.layer.querySelector(`[data-k="${k}"]`); e.textContent = txt; e.style.left = x + 'px'; e.style.top = y + 'px'; };
+    tag('in', roleName('in'), [cvPt(c, c.dIn)[0] + 30, y0 + 16]);
+    tag('out', roleName('out'), [x0 + 30, cvPt(c, c.dOut)[1]]);
+    tag('wash', '🫧 ' + t.wash, [x1 - 34, (y0 + y1) / 2]);
+  }
+  const gap = c.len / n, prev = CV.off;
+  CV.off = (CV.off + CV_SPEED * dt) % c.len;
+  CV.hs.forEach((h, i) => {
+    const a = prev + i * gap, b = a + CV_SPEED * dt;     // 脱脂の場所を通ったら、素材 → 完成品
+    const da = ((a % c.len) + c.len) % c.len, db = da + (b - a);
+    if (h.st === 'raw' && ((da < c.dDone && db >= c.dDone) || (da < c.dDone + c.len && db >= c.dDone + c.len))) h.st = 'done';
+    const [x, y] = cvPt(c, CV.off + i * gap);
+    h.el.style.transform = `translate(${x}px,${y}px)`;
+    if (h.el._st !== h.st) { h.el._st = h.st; h.el.className = 'hg ' + h.st; }
+  });
+}
+function cvBadge(key, b, n, cap, kind, warn, call) {     // 個数の表示（異常は赤で点滅＝アンドン、呼び出しは黄色）
+  let e = CV.ov[key];
+  if (!e || !e.isConnected) { e = CV.ov[key] = document.createElement('div'); $('stage').appendChild(e); e._sig = ''; }
+  if (!b) { e.style.display = 'none'; return; }
+  e.style.display = ''; e.className = 'cnt' + (key === 'pile' ? ' pile' : '') + (warn ? ' warn' : '') + (call ? ' call' : '');
+  Object.assign(e.style, {left:b.x + 'px', top:b.y + 'px', width:b.w + 'px', height:b.h + 'px'});
+  const sig = [n, warn, call, lang].join();
+  if (e._sig === sig) return; e._sig = sig;
+  e.innerHTML = `<div class="stack">${`<i class="${kind}"></i>`.repeat(n)}</div><b>${warn ? '⚠ ' + esc(warn) : call ? '🚜 ' + esc(call) : `${n}/${cap}`}</b>`;
+}
+function cvBadges(c) {
+  const t = T(), on = c.ok;
+  cvBadge('in', on && c.inB, CV.in, IN_CAP, 'mat', CV.in === 0 && t.noMat);
+  cvBadge('out', on && c.outB, CV.out, OUT_CAP, 'fin', CV.out >= OUT_CAP && t.full);
+  cvBadge('pile', on && c.P, CV.pile, PILE_CAP, 'fin', false, CV.pile >= PILE_CAP && t.waitLift);
+}
+/* スタッフ：決まった場所の間を歩いて、掛ける・おろす・運ぶ */
+function absStart(p, L) {
+  if (p.ax != null) return;
+  p.ax = (parseFloat(p.el.style.left) || (L ? L.x + 20 : 0)) + 29; p.ay = (parseFloat(p.el.style.top) || (L ? L.y + 20 : 0)) + 70;
+}
+function walkTo(p, [tx, ty], dt) {
+  const sp = 60 * dt, dx = tx - p.ax, dy = ty - p.ay, d = Math.hypot(dx, dy);
+  if (d <= sp) { p.ax = tx; p.ay = ty; return true; }
+  p.ax += dx / d * sp; p.ay += dy / d * sp; p.mode = 'walk'; if (Math.abs(dx) > 1) p.left = dx < 0;
+  return false;
+}
+function placeAbs(p) {
+  p.el.style.display = '';
+  p.el.style.left = (p.ax - 29) + 'px'; p.el.style.top = (p.ay - 70) + 'px'; p.el.style.zIndex = 40 + Math.round(p.ay / 4);
+}
+function cvRelease(p) {                                  // 持ち場をはなれる（時間外など）：持っていた荷物は元へもどす
+  if (p.carry === 'mat') CV.in = Math.min(IN_CAP, CV.in + 1);
+  if (p.carry === 'fin') CV.out = Math.min(OUT_CAP, CV.out + 1);
+  p.carry = null; p.fsm = null; p.st = null;
+}
+const OFFS = [0, 34, -34, 68];
+function tickRole(p, m, now, dt, c, idx) {
+  if (p.fsm !== m.role) { cvRelease(p); p.fsm = m.role; absStart(p, c.L); }
+  const r = c.r, off = OFFS[idx % OFFS.length];
+  if (m.role === 'in') {                                 // 投入：バッファから素材をとる → ハンガーに掛ける
+    const bufPt = [clamp(c.inB.x + c.inB.w / 2, c.L.x + 30, c.L.x + c.L.w - 30) + off, c.L.y + 16];
+    const hangPt = [cvPt(c, c.dIn)[0] + off, r.y0 - 3];
+    if (!p.st) p.st = 'toBuf';
+    if (p.st === 'toBuf') { if (walkTo(p, bufPt, dt)) { p.mode = 'work'; if (CV.in > 0) { CV.in--; p.carry = 'mat'; p.st = 'toHang'; } } }
+    else if (p.st === 'toHang') { if (walkTo(p, hangPt, dt)) { p.mode = 'work'; const h = cvHanger(c, c.dIn, 'empty');
+      if (h) { h.st = 'raw'; p.carry = null; p.st = 'rest'; p.until = now + 700; } } }
+    else { p.mode = 'work'; if (now > p.until) p.st = 'toBuf'; }
+  } else {                                               // 取出し：完成品をおろす → 完成品置きへ
+    const outPt = [r.x0 - 14, cvPt(c, c.dOut)[1] + 30 + off * .6];
+    const dropPt = [c.outB.x + c.outB.w + 4, c.outB.y + c.outB.h / 2 + 30];
+    if (!p.st) p.st = 'atOut';
+    if (p.st === 'atOut') { if (walkTo(p, outPt, dt)) { p.mode = 'work'; const h = cvHanger(c, c.dOut, 'done');
+      if (h) { h.st = 'empty'; p.carry = 'fin'; p.st = 'toDrop'; } } }
+    else if (p.st === 'toDrop') { if (walkTo(p, dropPt, dt)) { p.mode = 'work'; if (CV.out < OUT_CAP) { CV.out++; p.carry = null; p.st = 'rest'; p.until = now + 600; } } }
+    else { p.mode = 'work'; if (now > p.until) p.st = 'atOut'; }
+  }
+  placeAbs(p);
+}
+function tickPick(p, now, dt, c) {                       // 集荷：完成品置きからとる → 集荷エリアのリフト側に山積み
+  if (p.fsm !== 'pick') { cvRelease(p); p.fsm = 'pick'; absStart(p, c.A); }
+  const takePt = [c.outB.x - 6, c.outB.y + c.outB.h / 2 + 30], pilePt = [c.P.x - 8, c.P.y + c.P.h - 2];
+  if (!p.st) p.st = 'idle';
+  if (p.st === 'idle') { if (walkTo(p, pilePt, dt)) { p.mode = 'work'; if (CV.out > 0 && CV.pile < PILE_CAP) p.st = 'toTake'; } }
+  else if (p.st === 'toTake') { if (walkTo(p, takePt, dt)) { if (CV.out > 0) { CV.out--; p.carry = 'fin'; p.st = 'toPile'; } else p.st = 'idle'; } }
+  else if (p.st === 'toPile') { if (walkTo(p, pilePt, dt)) { p.mode = 'work'; if (CV.pile < PILE_CAP) { CV.pile++; p.carry = null; p.st = 'rest'; p.until = now + 600; } } }
+  else { p.mode = 'work'; if (now > p.until) p.st = 'idle'; }
+  placeAbs(p);
+}
+/* リフト：素材が減ったら補充、山積みがたまったら出荷レーンへ（通り道は空いている床をさがす） */
+const near = b => (x, y) => b && ovl({x:x - G, y:y - G, w:LW + 2 * G, h:LH + 2 * G}, b);
+function liftPath(p, id, goal) {
+  const s = stageSize(), W = Math.floor((s.w - 20 - LW) / G) + 1, H = Math.floor((s.h - 20 - LH) / G) + 1;
+  let sx = Math.round(p.x / G), sy = Math.round(p.y / G);
+  if (!liftFree(sx * G, sy * G, id)) { const sp = liftSpot(id); if (!sp) return null; p.x = sp.x; p.y = sp.y; sx = sp.x / G; sy = sp.y / G; }
+  if (sx < 0 || sy < 0 || sx >= W || sy >= H) return null;
+  const prev = new Int32Array(W * H).fill(-2), q = [sy * W + sx]; prev[q[0]] = -1;
+  for (let i = 0; i < q.length; i++) {
+    const k = q[i], x = k % W, y = (k - x) / W;
+    if (goal(x * G, y * G)) { const path = []; for (let j = k; j !== -1; j = prev[j]) path.push([(j % W) * G, Math.floor(j / W) * G]); return path.reverse(); }
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const nk = ny * W + nx; if (prev[nk] !== -2) continue; prev[nk] = k;
+      if (liftFree(nx * G, ny * G, id)) q.push(nk);
+    }
+  }
+  return null;
+}
+function cvJobs(c, now) {
+  if (!c.ok) { CV.jobs.forEach(j => { const p = live.get(j.lift); if (p) { p.job = null; p.carry = null; } }); CV.jobs = []; return; }
+  const has = t => CV.jobs.some(j => j.type === t);
+  if (CV.in <= IN_LOW && !has('refill')) CV.jobs.push({type:'refill', lift:null, retry:0});
+  if (CV.pile >= PILE_CAP && c.A && c.lane && !has('collect')) CV.jobs.push({type:'collect', lift:null, retry:0});
+  CV.jobs.forEach(j => {                                 // 手が空いているリフトにまかせる（リフトは1台なら順番に）
+    if (j.lift !== null && !live.get(j.lift)) j.lift = null;
+    if (j.lift !== null || now < j.retry) return;
+    const m = S.mascots.find(m => m.kind === 'lift' && live.get(m.id) && !live.get(m.id).job && live.get(m.id).x > -100);
+    if (m) { const p = live.get(m.id); j.lift = m.id; p.job = j; p.ph = 'go1'; p.path = null; }
+  });
+}
+function tickJobLift(p, id, now, dt, c) {
+  const j = p.job, t = T();
+  if (!liftFree(p.x, p.y, id)) { const sp = liftSpot(id); if (sp) { p.x = sp.x; p.y = sp.y; } p.path = null; }
+  const src = j.type === 'refill' ? (x, y) => S.blocks.some(b => b.cat === 'material' && near(b)(x, y)) : near(c.A);
+  const dst = j.type === 'refill' ? near(c.inB) : near(c.lane);
+  if (p.ph === 'go1' || p.ph === 'go2') {
+    if (!p.path) {
+      p.path = liftPath(p, id, p.ph === 'go1' ? src : dst);
+      if (!p.path) {                                     // 行けない：止めて知らせる（自働化）。少ししてからやり直す
+        if (now - CV.ngAt > 20000) { CV.ngAt = now; toast(t.liftNG); }
+        j.lift = null; j.retry = now + 4000; p.job = null; if (p.ph === 'go2' && j.type === 'refill') p.carry = null; return tickLift(p, id, now, dt);
+      }
+    }
+    while (p.path.length && Math.abs(p.path[0][0] - p.x) < .5 && Math.abs(p.path[0][1] - p.y) < .5) p.path.shift();
+    if (!p.path.length) { p.path = null; p.ph = p.ph === 'go1' ? 'load' : 'unload'; p.until = now + 1300; p.mode = 'work'; }
+    else {
+      const [tx, ty] = p.path[0];
+      if (!liftFree(tx, ty, id)) p.path = null;           // 置き場が動いた：道をさがしなおす
+      else { const v = 80 * dt, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+        if (d <= v) { p.x = tx; p.y = ty; } else { p.x += dx / d * v; p.y += dy / d * v; }
+        if (Math.abs(dx) > .5) p.left = dx < 0; p.mode = 'walk'; }
+    }
+  } else if (now > p.until) {
+    if (p.ph === 'load') {
+      if (j.type === 'collect') CV.pile = Math.max(0, CV.pile - PILE_CAP);
+      p.carry = j.type === 'refill' ? 'mat' : 'fin'; p.ph = 'go2'; p.path = null;
+    } else {
+      if (j.type === 'refill') CV.in = IN_CAP;
+      p.carry = null; p.job = null; CV.jobs = CV.jobs.filter(x => x !== j); p.mode = 'work'; p.until = now + 1500;
+    }
+  } else p.mode = 'work';
+  p.el.style.display = ''; p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px'; p.el.style.zIndex = 45 + Math.round(p.y / 10);
+}
 let lastT = performance.now();
 const warned = {};
 function tick(now) {
@@ -794,11 +1069,23 @@ function tick(now) {
     if (A[k]) warned[k] = false;
     else if (!warned[k] && S.mascots.some(m => m.kind === k)) { warned[k] = true; toast(T()[msg]); }
   });
+  const c = cvCtx(), ridx = {};
+  cvUpdate(c, dt); cvJobs(c, now); cvBadges(c);
   S.mascots.forEach(m => {
     const p = live.get(m.id); if (!p || !p.el) return;
-    if (p.kind === 'lift') tickLift(p, m.id, now, dt);
+    if (p.kind === 'lift') { if (p.job) tickJobLift(p, m.id, now, dt, c); else tickLift(p, m.id, now, dt); }
     else {
-      tickStaff(p, now, dt, onDuty(m, mins) ? A[m.kind] : null);   // 時間外はマップに出さない
+      const on = onDuty(m, mins);
+      if (on && c.ok && m.kind === 'man' && (m.role === 'in' || m.role === 'out')) {
+        ridx[m.role] = (ridx[m.role] ?? -1) + 1; tickRole(p, m, now, dt, c, ridx[m.role]);
+      } else if (on && c.ok && m.kind === 'pick' && c.A) tickPick(p, now, dt, c);
+      else {
+        if (p.fsm) {                                     // 役割の動きから、ふつうの歩き（エリアの中）にもどる
+          const B = A[m.kind]; cvRelease(p); if (B && p.ax != null) { p.x = p.ax - 29 - B.x; p.y = p.ay - 70 - B.y; }
+        }
+        p.ax = null;
+        tickStaff(p, now, dt, on ? A[m.kind] : null);   // 時間外はマップに出さない
+      }
     }
     setCls(p);
   });
@@ -810,11 +1097,13 @@ function renderMsList() {
     S.mascots.filter(m => (m.kind || 'man') === kind).forEach(m => {
       const r = document.createElement('div'); r.className = kind === 'lift' ? '' : 'staff';
       r.innerHTML = `<div class="row"><div class="mface" style="${kind === 'lift' ? 'width:42px;height:32px' : ''}">${kind === 'lift' ? liftSVG(m) : mascotSVG(m)}</div>
-        <input value="${esc(m.name)}" maxlength="12"><button class="mini gray">🎨</button><button class="mini del">×</button></div>` +
+        <input value="${esc(m.name)}" maxlength="12">${kind === 'man' ? `<select class="role">${['in','out','patrol'].map(v =>
+          `<option value="${v}"${(m.role || 'patrol') === v ? ' selected' : ''}>${esc(roleName(v))}</option>`).join('')}</select>` : ''}<button class="mini gray">🎨</button><button class="mini del">×</button></div>` +
         (kind === 'lift' ? '' : `<div class="row trow">🕗<select>${timeOpts(m.from || DEF_FROM)}</select>〜<select>${timeOpts(m.to || DEF_TO)}</select></div>`);
       r.querySelector('input').onchange = e => { m.name = e.target.value.trim(); save(); };
       if (kind !== 'lift') {
-        const [fi, ti] = r.querySelectorAll('select');
+        const [fi, ti] = r.querySelectorAll('.trow select');
+        if (kind === 'man') r.querySelector('select.role').onchange = e => { m.role = e.target.value; save(); };
         fi.onchange = () => { m.from = fi.value; save(); };
         ti.onchange = () => { m.to = ti.value; save(); };
       }
@@ -829,7 +1118,8 @@ function addMascot(kind) {
   if (same.length >= 12) return;
   const n = same.length;
   S.mascots.push(kind === 'lift' ? {id:uid++, kind, name:`${T().newLift}${n + 1}`, c:n}
-               : {id:uid++, kind, name: kind === 'pick' ? `${T().newPk}${n + 1}` : T().newMs, c: kind === 'pick' ? 4 + n : n, from:DEF_FROM, to:DEF_TO});
+               : {id:uid++, kind, name: kind === 'pick' ? `${T().newPk}${n + 1}` : T().newMs, c: kind === 'pick' ? 4 + n : n, from:DEF_FROM, to:DEF_TO,
+                  ...(kind === 'man' ? {role:'patrol'} : {})});
   save(); renderMascots();
 }
 
@@ -1018,13 +1308,14 @@ function exportXlsx() {
     '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Meiryo UI"/></font>' +
     keys.map(k => `<font><b/><sz val="11"/><color rgb="${argb(CATS[k].fg)}"/><name val="Meiryo UI"/></font>`).join('') +
     keys.map(k => `<font><b/><sz val="8"/><color rgb="${argb(CATS[k].fg)}"/><name val="Meiryo UI"/></font>`).join('') + '</fonts>' +
-    `<fills count="${3 + keys.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
+    `<fills count="${4 + keys.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
     '<fill><patternFill patternType="solid"><fgColor rgb="FF374151"/></patternFill></fill>' +
-    keys.map(k => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(CATS[k].bg)}"/></patternFill></fill>`).join('') + '</fills>' +
+    keys.map(k => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(CATS[k].bg)}"/></patternFill></fill>`).join('') +
+    `<fill><patternFill patternType="solid"><fgColor rgb="${argb(CONV_BG)}"/></patternFill></fill></fills>` +
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
     ['left','right','top','bottom'].reduce((a, e) => a + `<${e} style="thin"><color rgb="FF6B7280"/></${e}>`, '<border>') + '<diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    `<cellXfs count="${3 + keys.length * 4}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
+    `<cellXfs count="${4 + keys.length * 4}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
     '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>' +
     keys.map((k, i) => `<xf numFmtId="0" fontId="${2 + i}" fillId="${3 + i}" borderId="0" xfId="0" applyFont="1" applyFill="1"/>`).join('') +
@@ -1034,6 +1325,7 @@ function exportXlsx() {
     keys.map((k, i) =>                         // 柱などで一部がかくれた置き場：線なし、名前は行のまん中に
       `<xf numFmtId="0" fontId="${2 + keys.length + i}" fillId="${3 + i}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">` +
       `<alignment horizontal="centerContinuous" vertical="center"/></xf>`).join('') +
+    `<xf numFmtId="0" fontId="0" fillId="${3 + keys.length}" borderId="0" xfId="0" applyFill="1"/>` +   // コンベア
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   const H = s => ({v:s, s:1});
   // 図：重なっているところは、あとのブロック（画面で上に見える方）のマスにする
@@ -1046,12 +1338,15 @@ function exportXlsx() {
     const vis = [];
     for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (own[r * W + c] === i) vis.push([r, c]);
     if (!vis.length) return;                             // ほかのブロックに全部かくれている
-    const text = (b.label || '') + (b.wd ? `【${b.wd}】` : ''), full = vis.length === w * h;
+    const conv = b.cat === 'line' && cvOK(b);            // コンベアのある脱脂ラインは結合せず、レールを色のセルで描く
+    const text = (b.label || '') + (b.wd ? `【${b.wd}】` : ''), full = vis.length === w * h && !conv;
     const sp = full ? st : 3 + keys.length * 3 + keys.indexOf(k);
-    vis.forEach(([r, c]) => grid.set(r + ',' + c, {s:sp}));
+    const ring = (r, c) => { const a = x + 5, z = x + w - 3, t = y + 3, u = y + h - 3;
+      return conv && r >= t && r <= u && c >= a && c <= z && (r === t || r === u || c === a || c === z); };
+    vis.forEach(([r, c]) => grid.set(r + ',' + c, {s: ring(r, c) ? 3 + keys.length * 4 : sp}));
     if (full && vis.length > 1) merges.push(`${colA(x)}${y + 1}:${colA(x + w - 1)}${y + h}`);
     if (text) {                                          // 名前：結合したら左上、一部かくれたら まん中の行の左はし
-      const mid = y + (h >> 1), at = full ? [y, x] : (vis.find(q => q[0] === mid) || vis[0]);
+      const mid = y + (h >> 1), at = full ? [y, x] : conv && grid.has(mid + ',' + (x + 6)) ? [mid, x + 6] : (vis.find(q => q[0] === mid) || vis[0]);
       grid.get(at.join(',')).v = text;
     }
   });
@@ -1104,6 +1399,7 @@ function catOfColor(col) {
   if (col === '?' || !/^[0-9a-f]{6}$/.test(col)) return '?';
   const rgb = h => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, c => c + c); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
   const v = rgb('#' + col); let best = '?', bd = 40;
+  if (Math.hypot(...rgb(CONV_BG).map((x, i) => x - v[i])) < 20) return 'line';   // コンベアの線＝脱脂ラインの中
   Object.keys(CATS).forEach(k => { const d = Math.hypot(...rgb(CATS[k].bg).map((x, i) => x - v[i])); if (d < bd) { bd = d; best = k; } });
   return best;
 }
