@@ -7,7 +7,7 @@
 <!-- ネット不要（オフライン）で動く1ファイル。外部CDN・外部フォントは使わない -->
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; color:#f8fafc;
+  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; color:#f8fafc;
          font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",sans-serif; background:#0b1020; }
   /* ===== ヘッダー ===== */
   header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px;
@@ -28,7 +28,7 @@
   body.editing #editBar { display:block; }
   /* ===== 本体 ===== */
   .main { flex:1; display:flex; overflow:hidden; }
-  aside { width:290px; background:#111827; border-right:1px solid #1f2937; overflow-y:auto; padding:10px; flex-shrink:0; }
+  aside { width:320px; background:#111827; border-right:1px solid #1f2937; overflow-y:auto; padding:10px; flex-shrink:0; }
   aside.hide { display:none; }
   .panel { background:#1f2937; border-radius:14px; padding:10px; margin-bottom:10px; }
   .panel h3 { margin:0 0 8px; font-size:14px; color:#f9a8d4; }
@@ -46,6 +46,12 @@
   .note { font-size:12px; color:#cbd5e1; line-height:1.6; margin:0; padding-left:16px; }
   .hint { font-size:12px; color:#9ca3af; margin:4px 0 0; }
   .mface { width:30px; height:38px; flex-shrink:0; }
+  .staff { border-bottom:1px solid #374151; padding-bottom:4px; margin-bottom:6px; }
+  .mface .spark { display:none; }
+  .trow { font-size:13px; color:#cbd5e1; gap:4px; }
+  .row.trow input { flex:1 1 0; min-width:0; font-size:13px; padding:4px 3px; }
+  .duty { font-size:11px; font-weight:bold; border-radius:8px; padding:2px 6px; white-space:nowrap; color:#fff; }
+  .duty.on { background:#10b981; } .duty.off { background:#4b5563; }
   #shipTxt { width:100%; font-size:14px; line-height:1.5; padding:8px; border-radius:8px; border:1px solid #374151;
              background:#0b1020; color:#fff; font-family:inherit; resize:vertical; }
   /* ===== マップ ===== */
@@ -125,6 +131,24 @@
   /* トースト */
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; border:2px solid #f472b6;
            padding:10px 18px; border-radius:14px; font-weight:bold; font-size:16px; display:none; z-index:100; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+  /* スマホ（せまい画面）：ボタンを小さく。たて画面はマップが上・パネルが下（☰でパネルを消すとマップが全体に広がる）
+     よこ画面はパネルを左に、少しせまくして出す */
+  @media (max-height:500px) { aside { width:260px; } }
+  @media (max-width:760px) {
+    header { padding:5px 6px; gap:4px; }
+    header h1 { font-size:14px; margin-right:0; }
+    .ver { font-size:9px; margin-left:3px; }
+    .btn { padding:6px 7px; font-size:12px; border-radius:9px; }
+    .sp { display:none; }
+    #editBar div { font-size:12px; }
+  }
+  @media (max-width:760px) and (orientation:portrait) {
+    .main { flex-direction:column; }
+    #view { order:1; flex:0 0 42%; min-height:0; }
+    aside { order:2; width:auto; flex:1 1 auto; min-height:0; border-right:0; border-top:3px solid #db2777; }
+    aside.hide + #view { flex:1 1 auto; }
+    #wrap { margin:8px; }
+  }
   /* 印刷：レイアウト図だけを出す */
   @media print {
     header, aside, #editBar, #toast, .ms { display:none !important; }
@@ -189,6 +213,12 @@
       <p class="hint" id="t-msH"></p>
     </div>
     <div class="panel">
+      <h3 id="t-pkT"></h3>
+      <div id="pkList"></div>
+      <button class="mini add" onclick="addMascot('pick')" id="t-pkAdd"></button>
+      <p class="hint" id="t-pkH"></p>
+    </div>
+    <div class="panel">
       <h3 id="t-lfT"></h3>
       <div id="lfList"></div>
       <button class="mini add" onclick="addMascot('lift')" id="t-lfAdd"></button>
@@ -230,7 +260,7 @@ const CATS = {
   stockFin:{bg:'#d9d9d9', fg:'#1f2937', ja:'完成品在庫', id:'Stok barang jadi', tl:'Stock ng tapos na produkto', en:'Finished goods stock'},
   charger: {bg:'#ffc000', fg:'#422006', ja:'リフト充電器', id:'Pengisi daya forklift', tl:'Charger ng forklift', en:'Forklift charger'},
   aisle:   {bg:'#14532d', fg:'#fff',    ja:'歩行帯', id:'Jalur pejalan kaki', tl:'Daanan ng tao', en:'Walkway'},
-  shipArea:{bg:'#7030a0', fg:'#fff',    ja:'出荷エリア', id:'Area pengiriman', tl:'Lugar ng padala', en:'Shipping area'},
+  shipArea:{bg:'#7030a0', fg:'#fff',    ja:'集荷エリア', id:'Area pengumpulan', tl:'Lugar ng pagkolekta', en:'Pickup area'},
   daiko:   {bg:'#002060', fg:'#fff',    ja:'大幸ゾーン', id:'Zona Daiko', tl:'Zona ng Daiko', en:'Daiko zone'},
   aoi:     {bg:'#fac090', fg:'#431407', ja:'あおいゾーン（パレット物）', id:'Zona Aoi (palet)', tl:'Zona ng Aoi (pallet)', en:'Aoi zone (pallet)'},
   obara:   {bg:'#b1a0c7', fg:'#2e1065', ja:'小原小物素材エリアその他', id:'Area material kecil Obara', tl:'Maliit na materyales ng Obara', en:'Obara small parts area'},
@@ -245,51 +275,51 @@ const CATS = {
 
 /* ===== 画面の言葉 ===== */
 const I18N = {
-  ja:{ title:'脱脂レイアウト図', lfT:'🚜 リフト（リフト走行エリアを走る）', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
+  ja:{ title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
        editing:'✏️ 編集中：マス目に沿って移動／黄色い角でサイズ変更／× で削除。終わったら「編集おわり」', selT:'🎯 選んだブロック',
        dup:'📄 コピー', del:'🗑 削除', addT:'➕ ブロックを追加', addH:'色を押すと画面の真ん中に追加されます',
        toolT:'💾 保存・共有', exp:'⬇ ファイルに保存', imp:'⬆ ファイルを読込', print:'🖨 印刷', reset:'初期化',
        toolH:'他のタブレットに同じ配置を入れるときは「ファイルに保存」→ 相手で「ファイルを読込」',
-       msT:'🐥 マスコット（脱脂ラインで働く）', msAdd:'➕ マスコット追加', msH:'マスコットをタップすると名前が出ます',
+       msT:'👷 ラインスタッフ', msAdd:'➕ ラインスタッフ追加', msH:'脱脂ラインの中で働きます。働く時間の外はマップに出ません。タップで名前',
        lgT:'🎨 色の意味', tape:'※テープの外から外で計測（テープ幅5cm）', shipT:'🕗 出荷時間', newBlk:'新しい置き場', newMs:'新人',
        cDel:'このブロックを削除しますか？', cReset:'レイアウトとマスコットを最初の状態に戻しますか？',
-       saved:'保存しました', loaded:'読み込みました', bad:'ファイルが読めませんでした', noLine:'「脱脂ライン」のブロックがないので、マスコットはお休み中です',
+       saved:'保存しました', loaded:'読み込みました', bad:'ファイルが読めませんでした', noLine:'「脱脂ライン」のブロックがないので、ラインスタッフはお休み中です',
        ship:['8時 パネル出荷 → 10時に戻ってパネル素材を引いてくる。出荷後、パネル在庫をパネル出荷レーンへ移動',
              '8時 BC向け1便（出荷レーンに置いてある）','10時すぎ BC向け2便（出荷レーン）','10時 ニイテック出荷（夜勤で準備）',
              '18時 BC向け3便（一時置き場に置く。出荷レーンには1便が置いてある）','19時 ニイテック出荷（昼が準備・夜が確認）','21時 BC向け4便（1便の前に置く）'] },
-  id:{ title:'Peta Layout Degreasing', lfT:'🚜 Forklift (jalan di area forklift)', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
+  id:{ title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
        editing:'✏️ Mode edit: seret untuk pindah / sudut kuning untuk ubah ukuran / × untuk hapus', selT:'🎯 Blok terpilih',
        dup:'📄 Salin', del:'🗑 Hapus', addT:'➕ Tambah blok', addH:'Tekan warna untuk menambah di tengah layar',
        toolT:'💾 Simpan & bagi', exp:'⬇ Simpan file', imp:'⬆ Buka file', print:'🖨 Cetak', reset:'Reset',
        toolH:'Untuk tablet lain: "Simpan file" lalu "Buka file" di tablet itu',
-       msT:'🐥 Maskot (bekerja di lini degreasing)', msAdd:'➕ Tambah maskot', msH:'Ketuk maskot untuk melihat namanya',
+       msT:'👷 Staf lini', msAdd:'➕ Tambah staf lini', msH:'Bekerja di lini degreasing. Di luar jam kerja tidak tampil di peta. Ketuk untuk nama',
        lgT:'🎨 Arti warna', tape:'*Diukur dari luar ke luar selotip (lebar 5 cm)', shipT:'🕗 Jam pengiriman', newBlk:'Tempat baru', newMs:'Baru',
        cDel:'Hapus blok ini?', cReset:'Kembalikan layout dan maskot ke awal?',
-       saved:'Tersimpan', loaded:'Berhasil dibuka', bad:'File tidak bisa dibaca', noLine:'Tidak ada blok lini degreasing, maskot sedang istirahat',
+       saved:'Tersimpan', loaded:'Berhasil dibuka', bad:'File tidak bisa dibaca', noLine:'Tidak ada blok lini degreasing, staf lini sedang istirahat',
        ship:['08:00 Kirim panel → kembali 10:00 bawa material panel. Setelah kirim, pindahkan stok panel ke jalur kirim panel',
              '08:00 BC rit 1 (sudah di jalur kirim)','Lewat 10:00 BC rit 2 (jalur kirim)','10:00 Kirim Niytec (disiapkan shift malam)',
              '18:00 BC rit 3 (taruh di tempat sementara; rit 1 ada di jalur kirim)','19:00 Kirim Niytec (siang siapkan, malam cek)','21:00 BC rit 4 (taruh di depan rit 1)'] },
-  tl:{ title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift (tumatakbo sa forklift area)', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
+  tl:{ title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
        editing:'✏️ Edit mode: i-drag para ilipat / dilaw na sulok para palakihin / × para burahin', selT:'🎯 Napiling block',
        dup:'📄 Kopyahin', del:'🗑 Burahin', addT:'➕ Magdagdag ng block', addH:'Pindutin ang kulay para idagdag sa gitna ng screen',
        toolT:'💾 I-save at ibahagi', exp:'⬇ I-save sa file', imp:'⬆ Buksan ang file', print:'🖨 I-print', reset:'I-reset',
        toolH:'Para sa ibang tablet: "I-save sa file" tapos "Buksan ang file" doon',
-       msT:'🐥 Maskot (nagtatrabaho sa degreasing line)', msAdd:'➕ Magdagdag ng maskot', msH:'I-tap ang maskot para makita ang pangalan',
+       msT:'👷 Staff ng linya', msAdd:'➕ Magdagdag ng staff ng linya', msH:'Nagtatrabaho sa degreasing line. Wala sa mapa sa labas ng oras ng trabaho. I-tap para sa pangalan',
        lgT:'🎨 Kahulugan ng kulay', tape:'*Sinusukat mula labas hanggang labas ng tape (5 cm)', shipT:'🕗 Oras ng padala', newBlk:'Bagong lagayan', newMs:'Bago',
        cDel:'Burahin ang block na ito?', cReset:'Ibalik sa simula ang layout at maskot?',
-       saved:'Na-save', loaded:'Nabuksan', bad:'Hindi mabasa ang file', noLine:'Walang degreasing line block, nagpapahinga ang maskot',
+       saved:'Na-save', loaded:'Nabuksan', bad:'Hindi mabasa ang file', noLine:'Walang degreasing line block, nagpapahinga ang staff ng linya',
        ship:['8:00 Padala ng panel → babalik 10:00 dala ang materyales. Pagkatapos, ilipat ang panel stock sa panel lane',
              '8:00 BC biyahe 1 (nasa shipping lane)','Lampas 10:00 BC biyahe 2 (shipping lane)','10:00 Padala sa Niytec (inihanda ng night shift)',
              '18:00 BC biyahe 3 (sa pansamantalang lagayan; nasa lane ang biyahe 1)','19:00 Padala sa Niytec (araw naghanda, gabi nag-check)','21:00 BC biyahe 4 (sa harap ng biyahe 1)'] },
-  en:{ title:'Degreasing Layout Map', lfT:'🚜 Forklifts (driving in the forklift area)', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
+  en:{ title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
        editing:'✏️ Editing: drag to move / yellow corner to resize / × to delete. Press "Done" when finished', selT:'🎯 Selected block',
        dup:'📄 Copy', del:'🗑 Delete', addT:'➕ Add block', addH:'Tap a color to add it in the middle of the screen',
        toolT:'💾 Save & share', exp:'⬇ Save to file', imp:'⬆ Load file', print:'🖨 Print', reset:'Reset',
        toolH:'For other tablets: "Save to file", then "Load file" on that tablet',
-       msT:'🐥 Mascots (working on the degreasing line)', msAdd:'➕ Add mascot', msH:'Tap a mascot to see its name',
+       msT:'👷 Line staff', msAdd:'➕ Add line staff', msH:'Works on the degreasing line. Not shown on the map outside working hours. Tap for the name',
        lgT:'🎨 Color meaning', tape:'*Measured outside to outside of tape (5 cm wide)', shipT:'🕗 Shipping times', newBlk:'New area', newMs:'Rookie',
        cDel:'Delete this block?', cReset:'Reset layout and mascots to the initial state?',
-       saved:'Saved', loaded:'Loaded', bad:'Could not read the file', noLine:'No degreasing line block, mascots are resting',
+       saved:'Saved', loaded:'Loaded', bad:'Could not read the file', noLine:'No degreasing line block, line staff are resting',
        ship:['8:00 Panel shipping → back at 10:00 with panel material. After shipping, move panel stock to the panel lane',
              '8:00 BC trip 1 (already in the shipping lane)','After 10:00 BC trip 2 (shipping lane)','10:00 Niytec shipping (prepared by night shift)',
              '18:00 BC trip 3 (put in temp area; trip 1 is in the lane)','19:00 Niytec shipping (day prepares, night checks)','21:00 BC trip 4 (put in front of trip 1)'] }
@@ -369,12 +399,26 @@ Object.assign(I18N.en, {
   cShip:'Reset the shipping times (this language) to the original text?'
 });
 
+/* ===== スタッフ（ライン・集荷）と働く時間の言葉 ===== */
+Object.assign(I18N.ja, { pkT:'📦 集荷スタッフ', pkAdd:'➕ 集荷スタッフ追加', newPk:'集荷', onD:'勤務中', offD:'時間外',
+  pkH:'集荷エリアの中で働きます。働く時間の外はマップに出ません。タップで名前',
+  noPick:'「集荷エリア」のブロックがないので、集荷スタッフはお休み中です' });
+Object.assign(I18N.id, { pkT:'📦 Staf pengumpulan', pkAdd:'➕ Tambah staf pengumpulan', newPk:'Kumpul', onD:'Bekerja', offD:'Di luar jam',
+  pkH:'Bekerja di area pengumpulan. Di luar jam kerja tidak tampil di peta. Ketuk untuk nama',
+  noPick:'Tidak ada blok area pengumpulan, staf pengumpulan sedang istirahat' });
+Object.assign(I18N.tl, { pkT:'📦 Staff ng pagkolekta', pkAdd:'➕ Magdagdag ng staff ng pagkolekta', newPk:'Kolekta', onD:'Nasa trabaho', offD:'Wala sa oras',
+  pkH:'Nagtatrabaho sa lugar ng pagkolekta. Wala sa mapa sa labas ng oras ng trabaho. I-tap para sa pangalan',
+  noPick:'Walang block ng lugar ng pagkolekta, nagpapahinga ang staff ng pagkolekta' });
+Object.assign(I18N.en, { pkT:'📦 Pickup staff', pkAdd:'➕ Add pickup staff', newPk:'Pickup', onD:'On duty', offD:'Off duty',
+  pkH:'Works in the pickup area. Not shown on the map outside working hours. Tap for the name',
+  noPick:'No pickup area block, pickup staff are resting' });
+
 /* ===== 初期レイアウト（Excel「脱脂レイアウト」シートから作成。ここを書き換えれば初期配置を変えられる） =====
    [区分, 表示名, x, y, 幅, 高さ, 幅記号(A/B/C/D)] */
 const DEFAULT_LAYOUT = [
   ['wall','',0,0,1600,34], ['wall','',1530,34,70,920],
   ['aisle','',0,34,36,190], ['aisle','',0,410,36,560], ['aisle','',36,954,1564,18], ['aisle','',786,576,34,378],
-  ['aisle','',572,746,214,34], ['aisle','',572,848,214,34],   // 出荷エリア横のグレー部分も歩行帯
+  ['aisle','',572,746,214,34], ['aisle','',572,848,214,34],   // 集荷エリア横のグレー部分も歩行帯
   ['charger','リフト充電器',36,34,70,202,'D'],
   ['shipFin','パネル出荷',106,34,108,101,'C'], ['shipFin','BC向け出荷品\n一時置き',106,135,108,101],
   ['stockFin','パネル在庫',214,34,108,101,'C'], ['shipFin','BC向け出荷品\n一時置き',214,135,108,101],
@@ -396,7 +440,7 @@ const DEFAULT_LAYOUT = [
   ['shipFin','出荷レーン',322,442,72,440,'A'], ['stockFin','直納在庫',394,442,106,440,'A'],
   ['empty','パネル試作パレット',322,882,214,72],
   ['daiko','大幸ゾーン',500,610,72,272],
-  ['shipArea','出荷エリア',572,576,214,102], ['aoi','あおいゾーン',572,678,142,68], ['temp','出荷\n一時置き',714,678,72,68],
+  ['shipArea','集荷エリア',572,576,214,102], ['aoi','あおいゾーン',572,678,142,68], ['temp','出荷\n一時置き',714,678,72,68],
   ['obara','小原小物素材エリア\nその他ゾーン',572,780,214,68], ['daisha','代車管理の在庫',572,882,214,34],
   ['other','ラック',572,916,70,38], ['hasu','端数',642,916,72,38], ['other','棚',714,916,72,38],
   ['line','脱脂ライン',820,576,710,378],
@@ -419,10 +463,15 @@ const mkBlocks = () => DEFAULT_LAYOUT.map(a => {
   const pil = a[0] === 'pillar';   // 柱は1マス
   return {id:uid++, cat:a[0], label:a[1], x, y, w: pil ? G : Math.max(G, g(a[2]+a[4]) - x), h: pil ? G : Math.max(G, g(a[3]+a[5]) - y), wd:a[6]||''};
 });
-const mkMascots = () => [...DEFAULT_MASCOTS.map((n,i) => ({id:uid++, kind:'man', name:n, c:i})),
+const DEF_FROM = '08:00', DEF_TO = '17:00';   // 働く時間の初期値
+const DEFAULT_PICKERS = ['集荷1'];
+const mkPickers = () => DEFAULT_PICKERS.map((n,i) => ({id:uid++, kind:'pick', name:n, c:4 + i, from:DEF_FROM, to:DEF_TO}));
+const mkMascots = () => [...DEFAULT_MASCOTS.map((n,i) => ({id:uid++, kind:'man', name:n, c:i, from:DEF_FROM, to:DEF_TO})),
+                         ...mkPickers(),
                          ...DEFAULT_LIFTS.map((n,i) => ({id:uid++, kind:'lift', name:n, c:i}))];
+const REV = 4;
 
-let S = {blocks:mkBlocks(), mascots:mkMascots(), rev:3};
+let S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV};
 let lang = 'ja', editing = false, selId = null, Z = 1, undoStack = [];
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -431,14 +480,22 @@ try {
 } catch(e) {}
 if (!I18N[lang]) lang = 'ja';
 uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1;
-if (!S.rev) {   // 前の版で保存した配置に、追加した歩行帯2本だけ足す
-  DEFAULT_LAYOUT.filter(a => a[0] === 'aisle' && a[2] === 572).forEach(a => {
-    const x = g(a[2]), y = g(a[3]);
-    S.blocks.push({id:uid++, cat:'aisle', label:'', x, y, w:g(a[2]+a[4]) - x, h:g(a[3]+a[5]) - y, wd:''});
-  });
-  S.rev = 3;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+/* 前の版で保存したデータに、版を上げたとき足したものだけを入れる（現場が直した配置は消さない） */
+function migrate() {
+  if (!S.rev) {        // rev 3：歩行帯2本
+    DEFAULT_LAYOUT.filter(a => a[0] === 'aisle' && a[2] === 572).forEach(a => {
+      const x = g(a[2]), y = g(a[3]);
+      S.blocks.push({id:uid++, cat:'aisle', label:'', x, y, w:g(a[2]+a[4]) - x, h:g(a[3]+a[5]) - y, wd:''});
+    });
+    S.rev = 3;
+  }
+  if (S.rev < 4) {     // rev 4：出荷エリア → 集荷エリア、集荷スタッフ
+    S.blocks.forEach(b => { if (b.cat === 'shipArea' && b.label === '出荷エリア') b.label = '集荷エリア'; });
+    if (!S.mascots.some(m => m.kind === 'pick')) S.mascots.push(...mkPickers());
+    S.rev = 4;
+  }
 }
+if ((S.rev || 0) < REV) { migrate(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
 
 const T = () => I18N[lang];
 const $ = id => document.getElementById(id);
@@ -574,6 +631,9 @@ function toggleSide() { $('side').classList.toggle('hide'); setTimeout(fit, 50);
 
 /* ===== マスコット（脱脂ラインの中を上下左右に歩いて働く） ===== */
 function mascotSVG(m) {
+  const tool = m.kind === 'pick'
+    ? '<rect x="24.5" y="35" width="10" height="8" rx="1" fill="#d6a46b" stroke="#a16207" stroke-width=".8"/><path d="M24.5 38.6 h10" stroke="#a16207" stroke-width=".8"/>'
+    : '<rect x="28" y="36" width="2.6" height="7" rx="1" fill="#94a3b8"/><circle cx="29.3" cy="43.5" r="2.2" fill="none" stroke="#94a3b8" stroke-width="1.6"/>';
   const hat = HATS[m.c % HATS.length], shirt = SHIRTS[m.c % SHIRTS.length];
   return `<svg viewBox="0 0 40 52">
     <ellipse cx="20" cy="50" rx="11" ry="2.5" fill="rgba(0,0,0,.25)"/>
@@ -582,8 +642,7 @@ function mascotSVG(m) {
     <g class="bodyG">
       <rect x="10.5" y="27" width="19" height="14" rx="6.5" fill="${shirt}"/>
       <rect x="10.5" y="33" width="19" height="2.4" fill="#fde047"/>
-      <g class="arm"><rect x="27" y="28" width="4.5" height="10" rx="2.2" fill="${shirt}"/>
-        <rect x="28" y="36" width="2.6" height="7" rx="1" fill="#94a3b8"/><circle cx="29.3" cy="43.5" r="2.2" fill="none" stroke="#94a3b8" stroke-width="1.6"/></g>
+      <g class="arm"><rect x="27" y="28" width="4.5" height="10" rx="2.2" fill="${shirt}"/>${tool}</g>
       <rect x="8.5" y="28" width="4.5" height="10" rx="2.2" fill="${shirt}"/>
       <circle cx="20" cy="18" r="10.5" fill="#fcd9b6"/>
       <circle cx="16.3" cy="19.5" r="1.6" fill="#1f2937"/><circle cx="23.7" cy="19.5" r="1.6" fill="#1f2937"/>
@@ -638,9 +697,10 @@ function liftSpot(self) {
 function renderMascots() {
   const st = $('stage');
   st.querySelectorAll('.ms').forEach(e => e.remove());
-  const L = lineBlock();
-  S.mascots.forEach((m, i) => {
+  const cnt = {};
+  S.mascots.forEach(m => {
     if (!m.kind) m.kind = 'man';
+    const i = cnt[m.kind] = (cnt[m.kind] ?? -1) + 1;   // 同じ種類の中で何人目か（はじめの立ち位置をずらす）
     const el = document.createElement('div');
     el.className = 'ms work' + (m.kind === 'lift' ? ' lift' : '');
     el.innerHTML = m.kind === 'lift' ? liftSVG(m) : mascotSVG(m);
@@ -649,7 +709,7 @@ function renderMascots() {
     let p = live.get(m.id);
     if (!p) {
       if (m.kind === 'lift') { const sp = liftSpot(m.id); p = {kind:'lift', x:sp ? sp.x : -999, y:sp ? sp.y : -999, mode:'work', until:0, left:false}; }
-      else if (L) p = {kind:'man', x: 20 + (i * 97) % Math.max(40, L.w - 60), y: 20 + (i * 61) % Math.max(40, L.h - 70), tx:0, ty:0, mode:'work', until:0, left:false};
+      else p = {kind:m.kind, x: 20 + (i * 97) % 600, y: 20 + (i * 61) % 300, tx:0, ty:0, mode:'work', until:0, left:false};   // エリアの中に自動で収まる
     }
     if (p) { p.el = el; live.set(m.id, p); }
   });
@@ -658,14 +718,25 @@ function renderMascots() {
 function showName(m, el) {
   const p = live.get(m.id); if (p) { p.mode = 'work'; p.until = performance.now() + 2300; }
   el.querySelectorAll('.name').forEach(n => n.remove());
-  const n = document.createElement('div'); n.className = 'name'; n.textContent = m.name || '？';
+  const n = document.createElement('div'); n.className = 'name';
+  n.textContent = (m.name || '？') + (m.kind === 'lift' ? '' : `　${hm(m.from || DEF_FROM)}〜${hm(m.to || DEF_TO)}`);
   el.appendChild(n); setTimeout(() => n.remove(), 2200);
   el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
 }
 function setCls(p) { p.el.className = 'ms ' + p.mode + (p.kind === 'lift' ? ' lift' : '') + (p.left ? ' left' : '') + (p.el.classList.contains('hop') ? ' hop' : ''); }
 
-/* 作業者：脱脂ラインの中を上下左右に歩く */
-function tickMan(p, now, dt, L) {
+/* 働く時間（夜勤のように日をまたぐ時間も入れられる。はじめと終わりが同じなら24時間） */
+const toMin = v => { const r = /^(\d{1,2}):(\d{2})/.exec(v || ''); return r ? +r[1] * 60 + +r[2] : null; };
+const hm = v => String(v || '').replace(/^0(\d)/, '$1');      // 08:00 → 8:00
+function onDuty(m, mins) {
+  if (m.kind === 'lift') return true;
+  const f = toMin(m.from || DEF_FROM), t = toMin(m.to || DEF_TO);
+  if (f === null || t === null || f === t) return true;
+  return f < t ? (mins >= f && mins < t) : (mins >= f || mins < t);
+}
+const areaOf = kind => kind === 'pick' ? S.blocks.find(b => b.cat === 'shipArea') : lineBlock();
+/* スタッフ：ラインスタッフは脱脂ライン、集荷スタッフは集荷エリアの中を上下左右に歩く。時間外は出ない */
+function tickStaff(p, now, dt, L) {
   p.el.style.display = L ? '' : 'none';
   if (!L) return;
   const maxX = Math.max(0, L.w - 60), maxY = Math.max(0, L.h - 78);
@@ -708,27 +779,46 @@ function tickLift(p, id, now, dt) {
   p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px';
   p.el.style.zIndex = 45 + Math.round(p.y / 10);
 }
-let lastT = performance.now(), warned = false;
+let lastT = performance.now();
+const warned = {}, dutyEls = new Map();
 function tick(now) {
   const dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
-  const L = lineBlock();
-  if (!L && !warned && S.mascots.some(m => m.kind !== 'lift')) { warned = true; toast(T().noLine); }
-  if (L) warned = false;
+  const d = new Date(), mins = d.getHours() * 60 + d.getMinutes();
+  const A = {man:areaOf('man'), pick:areaOf('pick')};
+  [['man','noLine'],['pick','noPick']].forEach(([k, msg]) => {   // 異常は知らせる：働く場所のブロックがない
+    if (A[k]) warned[k] = false;
+    else if (!warned[k] && S.mascots.some(m => m.kind === k)) { warned[k] = true; toast(T()[msg]); }
+  });
   S.mascots.forEach(m => {
     const p = live.get(m.id); if (!p || !p.el) return;
-    if (p.kind === 'lift') tickLift(p, m.id, now, dt); else tickMan(p, now, dt, L);
+    if (p.kind === 'lift') tickLift(p, m.id, now, dt);
+    else {
+      const on = onDuty(m, mins), sp = dutyEls.get(m.id);
+      tickStaff(p, now, dt, on ? A[m.kind] : null);
+      if (sp && sp.dataset.on !== String(on)) {           // 見える化：勤務中・時間外
+        sp.dataset.on = on; sp.className = 'duty ' + (on ? 'on' : 'off'); sp.textContent = on ? T().onD : T().offD;
+      }
+    }
     setCls(p);
   });
   requestAnimationFrame(tick);
 }
 function renderMsList() {
-  [['man','msList'],['lift','lfList']].forEach(([kind, box]) => {
+  dutyEls.clear();
+  [['man','msList'],['pick','pkList'],['lift','lfList']].forEach(([kind, box]) => {
     const el = $(box); el.innerHTML = '';
     S.mascots.filter(m => (m.kind || 'man') === kind).forEach(m => {
-      const r = document.createElement('div'); r.className = 'row';
-      r.innerHTML = `<div class="mface" style="${kind === 'lift' ? 'width:42px;height:32px' : ''}">${kind === 'lift' ? liftSVG(m) : mascotSVG(m)}</div>
-        <input value="${esc(m.name)}" maxlength="12"><button class="mini gray">🎨</button><button class="mini del">×</button>`;
+      const r = document.createElement('div'); r.className = kind === 'lift' ? '' : 'staff';
+      r.innerHTML = `<div class="row"><div class="mface" style="${kind === 'lift' ? 'width:42px;height:32px' : ''}">${kind === 'lift' ? liftSVG(m) : mascotSVG(m)}</div>
+        <input value="${esc(m.name)}" maxlength="12"><button class="mini gray">🎨</button><button class="mini del">×</button></div>` +
+        (kind === 'lift' ? '' : `<div class="row trow"><span class="duty"></span><input type="time" value="${esc(m.from || DEF_FROM)}">〜<input type="time" value="${esc(m.to || DEF_TO)}"></div>`);
       r.querySelector('input').onchange = e => { m.name = e.target.value.trim(); save(); };
+      if (kind !== 'lift') {
+        const [fi, ti] = r.querySelectorAll('input[type=time]');
+        fi.onchange = () => { if (fi.value) { m.from = fi.value; save(); } else fi.value = m.from || DEF_FROM; };   // 空にはしない（ポカヨケ）
+        ti.onchange = () => { if (ti.value) { m.to = ti.value; save(); } else ti.value = m.to || DEF_TO; };
+        dutyEls.set(m.id, r.querySelector('.duty'));
+      }
       r.querySelectorAll('button')[0].onclick = () => { m.c = (m.c + 1) % (kind === 'lift' ? LIFT_COLORS.length : HATS.length); save(); renderMascots(); };
       r.querySelectorAll('button')[1].onclick = () => { S.mascots = S.mascots.filter(x => x !== m); live.delete(m.id); save(); renderMascots(); };
       el.appendChild(r);
@@ -738,7 +828,9 @@ function renderMsList() {
 function addMascot(kind) {
   const same = S.mascots.filter(m => (m.kind || 'man') === kind);
   if (same.length >= 12) return;
-  S.mascots.push({id:uid++, kind, name: kind === 'lift' ? `${T().newLift}${same.length + 1}` : T().newMs, c:same.length});
+  const n = same.length;
+  S.mascots.push(kind === 'lift' ? {id:uid++, kind, name:`${T().newLift}${n + 1}`, c:n}
+               : {id:uid++, kind, name: kind === 'pick' ? `${T().newPk}${n + 1}` : T().newMs, c: kind === 'pick' ? 4 + n : n, from:DEF_FROM, to:DEF_TO});
   save(); renderMascots();
 }
 
@@ -755,14 +847,15 @@ function importFile(inp) {
     const d = JSON.parse(t);
     if (!Array.isArray(d.blocks)) throw 0;           // 違うファイルは読まない（ポカヨケ）
     pushUndo(); S = {blocks:d.blocks, mascots:Array.isArray(d.mascots) ? d.mascots : S.mascots,
-                     ship: d.ship && typeof d.ship === 'object' ? d.ship : S.ship, rev:3};
+                     ship: d.ship && typeof d.ship === 'object' ? d.ship : S.ship, rev:+d.rev || 0};
+    uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1; migrate();
     uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1;
     live.clear(); save(); renderBlocks(); renderMascots(); fit(); toast(T().loaded);
   }).catch(() => toast(T().bad)).finally(() => inp.value = '');
 }
 function resetAll() {
   if (!confirm(T().cReset)) return;
-  pushUndo(); uid = 1; S = {blocks:mkBlocks(), mascots:mkMascots(), rev:3}; live.clear(); selId = null;
+  pushUndo(); uid = 1; S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV, ship:S.ship}; live.clear(); selId = null;
   save(); renderBlocks(); renderMascots(); fit();
 }
 
@@ -934,7 +1027,8 @@ function importXlsx(inp) {
   const f = inp.files[0]; if (!f) return;
   f.arrayBuffer().then(readXlsxRows).then(rows => {
     const t = T(), errs = [], blocks = [], str = c => String(c ?? '').trim();
-    const catKey = s => CATS[s] ? s : Object.keys(CATS).find(k => ['ja','id','tl','en'].some(l => CATS[k][l] === s));
+    const OLD = {'出荷エリア':'shipArea', 'Area pengiriman':'shipArea', 'Lugar ng padala':'shipArea', 'Shipping area':'shipArea'};   // 前の区分名
+    const catKey = s => CATS[s] ? s : Object.keys(CATS).find(k => ['ja','id','tl','en'].some(l => CATS[k][l] === s)) || OLD[s];
     rows.slice(1).forEach((r, i) => {
       r = r || []; const rn = i + 2;
       if (!r.slice(0, 7).some(c => str(c) !== '')) return;              // 空の行はとばす
@@ -961,7 +1055,7 @@ function renderTexts() {
   document.documentElement.lang = lang; document.title = t.title;
   $('t-title').textContent = t.title; $('bEdit').textContent = editing ? t.editOn : t.edit;
   $('bEdit').classList.toggle('edit-on', editing);
-  ['undo','editing','selT','dup','del','addT','addH','toolT','exp','imp','print','reset','toolH','msT','msAdd','msH','lfT','lfAdd','lfH','lgT','tape','shipT','shipEdH','shipReset']
+  ['undo','editing','selT','dup','del','addT','addH','toolT','exp','imp','print','reset','toolH','msT','msAdd','msH','lfT','lfAdd','lfH','pkT','pkAdd','pkH','lgT','tape','shipT','shipEdH','shipReset']
     .forEach(k => $('t-' + k).textContent = t[k]);
   $('bFit').textContent = t.fit;
   ['pAdd','pTools'].forEach(id => $(id).style.display = editing ? '' : 'none');
@@ -977,12 +1071,11 @@ function renderTexts() {
   renderShip();
   renderSel();
 }
-function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} renderTexts(); }
+function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} renderTexts(); renderMsList(); }
 
 /* ===== 起動 ===== */
 $('lang').value = lang;
 renderTexts(); renderBlocks(); renderMascots();
-if (window.innerWidth < 900) $('side').classList.add('hide');
 setTimeout(fit, 30);
 window.addEventListener('resize', () => clearTimeout(window._r) || (window._r = setTimeout(fit, 200)));
 requestAnimationFrame(tick);
