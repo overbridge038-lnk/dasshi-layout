@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>脱脂レイアウト図</title>
+<!-- ネット不要（オフライン）で動く1ファイル。外部CDN・外部フォントは使わない -->
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; color:#f8fafc;
+         font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",sans-serif; background:#0b1020; }
+  /* ===== ヘッダー ===== */
+  header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px;
+           background:linear-gradient(90deg,#6d28d9,#db2777 60%,#f59e0b); box-shadow:0 3px 12px rgba(0,0,0,.4); z-index:30; }
+  header h1 { margin:0 6px 0 0; font-size:20px; letter-spacing:.5px; text-shadow:0 2px 0 rgba(0,0,0,.25); white-space:nowrap; }
+  .ver { font-size:11px; font-weight:normal; opacity:.85; margin-left:6px; }
+  .sp { flex:1; }
+  .btn { border:0; border-radius:12px; padding:9px 13px; font-size:15px; font-weight:bold; cursor:pointer; color:#fff;
+         background:rgba(255,255,255,.18); box-shadow:inset 0 -3px 0 rgba(0,0,0,.2); white-space:nowrap; font-family:inherit; }
+  .btn:active { transform:translateY(2px); box-shadow:none; }
+  .btn:disabled { opacity:.35; }
+  .btn.edit-on { background:#facc15; color:#422006; }
+  select.btn { appearance:none; padding-right:13px; }
+  select.btn option { color:#111; }
+  /* ===== 編集中バー（アンドン） ===== */
+  #editBar { display:none; background:repeating-linear-gradient(45deg,#facc15 0 18px,#1f2937 18px 36px); padding:3px; z-index:25; }
+  #editBar div { background:#facc15; color:#422006; font-weight:bold; text-align:center; padding:4px; font-size:14px; border-radius:6px; }
+  body.editing #editBar { display:block; }
+  /* ===== 本体 ===== */
+  .main { flex:1; display:flex; overflow:hidden; }
+  aside { width:290px; background:#111827; border-right:1px solid #1f2937; overflow-y:auto; padding:10px; flex-shrink:0; }
+  aside.hide { display:none; }
+  .panel { background:#1f2937; border-radius:14px; padding:10px; margin-bottom:10px; }
+  .panel h3 { margin:0 0 8px; font-size:14px; color:#f9a8d4; }
+  .row { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+  .row input, .row select { flex:1; min-width:0; font-size:15px; padding:7px 8px; border-radius:8px; border:1px solid #374151;
+                            background:#0b1020; color:#fff; font-family:inherit; }
+  .mini { border:0; border-radius:8px; padding:7px 10px; font-size:14px; cursor:pointer; font-weight:bold; font-family:inherit; }
+  .mini.add { background:#10b981; color:#fff; } .mini.del { background:#e11d48; color:#fff; } .mini.gray { background:#374151; color:#fff; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:0; border-radius:10px; padding:6px 8px; font-size:12px; font-weight:bold; cursor:pointer; font-family:inherit;
+          box-shadow:inset 0 -3px 0 rgba(0,0,0,.25); }
+  .legend { display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; font-size:12px; }
+  .legend span { display:flex; align-items:center; gap:5px; }
+  .legend i { width:14px; height:14px; border-radius:4px; display:inline-block; flex-shrink:0; border:1px solid rgba(255,255,255,.3); }
+  .note { font-size:12px; color:#cbd5e1; line-height:1.6; margin:0; padding-left:16px; }
+  .hint { font-size:12px; color:#9ca3af; margin:4px 0 0; }
+  .mface { width:30px; height:38px; flex-shrink:0; }
+  /* ===== マップ ===== */
+  #view { flex:1; overflow:auto; position:relative; background:radial-gradient(circle at 30% 20%,#1e293b,#0b1020 70%); }
+  #wrap { position:relative; margin:16px; }
+  #stage { position:absolute; left:0; top:0; transform-origin:0 0; border-radius:18px;
+           background-color:#d6d9de; box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  /* マス目は編集のときだけ表示 */
+  body.editing #stage { background-color:#eef2f7;
+           background-image:linear-gradient(to right,rgba(71,85,105,.35) 1px,transparent 1px),linear-gradient(to bottom,rgba(71,85,105,.35) 1px,transparent 1px);
+           background-size:var(--g) var(--g); }
+  /* ブロック（レゴ風：上にポッチ、下に厚み） */
+  .blk { position:absolute; border-radius:9px; display:flex; align-items:center; justify-content:center; text-align:center;
+         font-weight:900; line-height:1.15; overflow:hidden; padding:3px;
+         box-shadow:inset 0 -6px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.35), 0 2px 3px rgba(0,0,0,.25); }
+  .blk::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.22;
+                 background-image:radial-gradient(circle at 10px 10px, rgba(255,255,255,.9) 4px, rgba(0,0,0,.15) 5px, transparent 6px);
+                 background-size:20px 20px; }
+  .blk .lb { position:relative; white-space:pre-line; word-break:break-all; }
+  .blk.v .lb { writing-mode:vertical-rl; text-orientation:upright; letter-spacing:-1px; }
+  .blk .wd { position:absolute; left:3px; bottom:6px; font-size:10px; background:rgba(255,255,255,.85); color:#111;
+             border-radius:5px; padding:0 4px; font-weight:bold; }
+  .blk.flat { box-shadow:none; border-radius:2px; } .blk.flat::before { display:none; }
+  /* 歩行帯：緑＋白い破線 */
+  .blk.walk { background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 10px,transparent 10px 20px) !important; }
+  .blk.pillar { border-radius:3px; box-shadow:0 2px 3px rgba(0,0,0,.5); } .blk.pillar::before { display:none; }
+  /* 脱脂ライン（動くコンベア＋泡） */
+  .blk.line { box-shadow:inset 0 0 0 4px #60a5fa, 0 3px 10px rgba(0,0,0,.35); }
+  .blk.line::before { opacity:.25; background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 14px,transparent 14px 40px);
+                      background-size:40px 100%; animation:belt 1.6s linear infinite; }
+  @keyframes belt { to { background-position:40px 0; } }
+  .blk.line .lb { font-size:46px; opacity:.35; letter-spacing:4px; }
+  .bub { position:absolute; bottom:-14px; border-radius:50%; background:rgba(255,255,255,.55); animation:rise linear infinite; pointer-events:none; }
+  @keyframes rise { to { transform:translateY(-420px); opacity:0; } }
+  /* 編集モード */
+  body.editing .blk { cursor:grab; outline:1px dashed rgba(0,0,0,.25); touch-action:none; }
+  body.editing .blk.sel { outline:4px solid #facc15; z-index:50; }
+  .x, .rz { display:none; position:absolute; z-index:60; }
+  body.editing .blk.sel .x { display:flex; right:2px; top:2px; width:36px; height:36px; border-radius:50%; background:#e11d48; color:#fff;
+       font-size:22px; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 4px rgba(0,0,0,.4); }
+  body.editing .blk.sel .rz { display:block; right:0; bottom:0; width:40px; height:40px; cursor:nwse-resize;
+       background:linear-gradient(135deg,transparent 50%,#facc15 50%); border-bottom-right-radius:8px; }
+  /* マスコット */
+  .ms { position:absolute; width:58px; height:75px; z-index:40; cursor:pointer; transition:filter .2s; }
+  .ms svg { width:100%; height:100%; overflow:visible; }
+  .ms.left svg { transform:scaleX(-1); }
+  .ms.walk .legL { animation:legA .35s infinite alternate; transform-origin:16px 38px; }
+  .ms.walk .legR { animation:legA .35s infinite alternate-reverse; transform-origin:24px 38px; }
+  @keyframes legA { from { transform:rotate(-18deg); } to { transform:rotate(18deg); } }
+  .ms.walk .bodyG { animation:bob .35s infinite alternate; }
+  @keyframes bob { to { transform:translateY(-1.5px); } }
+  .ms.work .arm { animation:hammer .3s infinite alternate; transform-origin:28px 29px; }
+  @keyframes hammer { from { transform:rotate(-40deg); } to { transform:rotate(25deg); } }
+  .ms .spark { display:none; position:absolute; right:-12px; top:-6px; font-size:20px; animation:twk .5s infinite alternate; }
+  .ms.work .spark { display:block; }
+  @keyframes twk { from { transform:scale(.6) rotate(0); opacity:.5; } to { transform:scale(1.1) rotate(20deg); opacity:1; } }
+  .ms.hop { animation:hop .5s; }
+  @keyframes hop { 40% { transform:translateY(-22px); } }
+  body.editing .ms { opacity:.35; pointer-events:none; }
+  /* リフトのマスコット（何も置いていない床＝リフト走行エリアを走る） */
+  .ms.lift { width:70px; height:52px; }
+  .ms.lift .wh { transform-box:fill-box; transform-origin:center; }
+  .ms.lift.walk .wh { animation:spinW .5s linear infinite; }
+  @keyframes spinW { to { transform:rotate(360deg); } }
+  .ms.lift .pat { animation:blink .5s infinite alternate; }
+  @keyframes blink { from { opacity:.3; } to { opacity:1; } }
+  .ms.lift.work .fork { animation:forkUp 1.4s ease-in-out infinite alternate; }
+  @keyframes forkUp { from { transform:translateY(0); } to { transform:translateY(-12px); } }
+  .ms.lift .spark { display:none !important; }
+  .ms.lift .name { bottom:56px; }
+  .name { position:absolute; left:50%; bottom:80px; transform:translateX(-50%); white-space:nowrap; pointer-events:none;
+          background:#fff; color:#be185d; border:3px solid #ec4899; border-radius:14px; padding:3px 10px; font-size:16px; font-weight:900;
+          box-shadow:0 3px 0 #9d174d; animation:pop 2.2s forwards; }
+  .name::after { content:""; position:absolute; left:50%; bottom:-9px; transform:translateX(-50%); border:6px solid transparent; border-top-color:#ec4899; }
+  @keyframes pop { 0% { opacity:0; transform:translateX(-50%) scale(.4); } 12% { opacity:1; transform:translateX(-50%) scale(1.1); }
+                   20% { transform:translateX(-50%) scale(1); } 85% { opacity:1; } 100% { opacity:0; } }
+  /* トースト */
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; border:2px solid #f472b6;
+           padding:10px 18px; border-radius:14px; font-weight:bold; font-size:16px; display:none; z-index:100; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+  /* 印刷：レイアウト図だけを出す */
+  @media print {
+    header, aside, #editBar, #toast, .ms { display:none !important; }
+    body, #view { background:#fff; overflow:visible; height:auto; }
+    #stage { box-shadow:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧱 <span id="t-title"></span><span class="ver">ver 2026-11-28</span></h1>
+  <button class="btn" onclick="toggleSide()">☰</button>
+  <button class="btn" id="bEdit" onclick="toggleEdit()"></button>
+  <button class="btn" id="bUndo" onclick="undo()" disabled>↩ <span id="t-undo"></span></button>
+  <span class="sp"></span>
+  <button class="btn" onclick="zoom(1/1.2)">－</button>
+  <button class="btn" onclick="fit()" id="bFit"></button>
+  <button class="btn" onclick="zoom(1.2)">＋</button>
+  <select class="btn" id="lang" onchange="setLang(this.value)">
+    <option value="ja">🇯🇵 日本語</option>
+    <option value="id">🇮🇩 Indonesia</option>
+    <option value="tl">🇵🇭 Tagalog</option>
+    <option value="en">🇺🇸 English</option>
+  </select>
+</header>
+<div id="editBar"><div id="t-editing"></div></div>
+
+<div class="main">
+  <aside id="side">
+    <!-- 編集モードのときだけ出る：選んだブロックの変更 -->
+    <div class="panel" id="pSel" style="display:none">
+      <h3 id="t-selT"></h3>
+      <div class="row"><input id="sLabel" oninput="editSel('label',this.value)"></div>
+      <div class="row"><select id="sCat" onchange="editSel('cat',this.value)"></select>
+        <select id="sWd" onchange="editSel('wd',this.value)" style="flex:0 0 70px">
+          <option value="">-</option><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+      <div class="row"><button class="mini gray" onclick="dupSel()" id="t-dup"></button>
+        <button class="mini del" onclick="delSel()" id="t-del"></button></div>
+    </div>
+    <div class="panel" id="pAdd" style="display:none">
+      <h3 id="t-addT"></h3>
+      <div class="chips" id="addChips"></div>
+      <p class="hint" id="t-addH"></p>
+    </div>
+    <div class="panel" id="pTools" style="display:none">
+      <h3 id="t-toolT"></h3>
+      <div class="row"><button class="mini gray" onclick="exportFile()" id="t-exp"></button>
+        <button class="mini gray" onclick="document.getElementById('imp').click()" id="t-imp"></button></div>
+      <div class="row"><button class="mini gray" onclick="window.print()" id="t-print"></button>
+        <button class="mini del" onclick="resetAll()" id="t-reset"></button></div>
+      <input type="file" id="imp" accept=".json" style="display:none" onchange="importFile(this)">
+      <p class="hint" id="t-toolH"></p>
+    </div>
+    <!-- いつでも出る -->
+    <div class="panel">
+      <h3 id="t-msT"></h3>
+      <div id="msList"></div>
+      <button class="mini add" onclick="addMascot('man')" id="t-msAdd"></button>
+      <p class="hint" id="t-msH"></p>
+    </div>
+    <div class="panel">
+      <h3 id="t-lfT"></h3>
+      <div id="lfList"></div>
+      <button class="mini add" onclick="addMascot('lift')" id="t-lfAdd"></button>
+      <p class="hint" id="t-lfH"></p>
+    </div>
+    <div class="panel">
+      <h3 id="t-lgT"></h3>
+      <div class="legend" id="legend"></div>
+      <p class="hint" style="margin-top:8px">A=130cm　B=120cm　C=170cm<br><span id="t-tape"></span></p>
+    </div>
+    <div class="panel">
+      <h3 id="t-shipT"></h3>
+      <ul class="note" id="shipNote"></ul>
+    </div>
+  </aside>
+  <div id="view"><div id="wrap"><div id="stage"></div></div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   脱脂レイアウト図
+   ・ふだん：表示だけ（触っても動かない＝うっかり移動のポカヨケ）
+   ・✏️編集モード：ドラッグで移動、右下の黄色い角でサイズ変更、×で削除
+   ・マスコットは「脱脂ライン」の中を上下左右に歩いて働く。タップで名前
+   ============================================================ */
+
+/* ===== 色分け（Excelの凡例と同じ色） ===== */
+const CATS = {
+  material:{bg:'#92d050', fg:'#14532d', ja:'素材', id:'Material', tl:'Materyales', en:'Material'},
+  empty:   {bg:'#00b0f0', fg:'#082f49', ja:'空箱', id:'Kotak kosong', tl:'Walang lamang kahon', en:'Empty box'},
+  shipFin: {bg:'#ffff00', fg:'#422006', ja:'完成品出荷', id:'Kirim barang jadi', tl:'Padala ng tapos na produkto', en:'Finished goods shipping'},
+  stockFin:{bg:'#d9d9d9', fg:'#1f2937', ja:'完成品在庫', id:'Stok barang jadi', tl:'Stock ng tapos na produkto', en:'Finished goods stock'},
+  charger: {bg:'#ffc000', fg:'#422006', ja:'リフト充電器', id:'Pengisi daya forklift', tl:'Charger ng forklift', en:'Forklift charger'},
+  aisle:   {bg:'#14532d', fg:'#fff',    ja:'歩行帯', id:'Jalur pejalan kaki', tl:'Daanan ng tao', en:'Walkway'},
+  shipArea:{bg:'#7030a0', fg:'#fff',    ja:'出荷エリア', id:'Area pengiriman', tl:'Lugar ng padala', en:'Shipping area'},
+  daiko:   {bg:'#002060', fg:'#fff',    ja:'大幸ゾーン', id:'Zona Daiko', tl:'Zona ng Daiko', en:'Daiko zone'},
+  aoi:     {bg:'#fac090', fg:'#431407', ja:'あおいゾーン（パレット物）', id:'Zona Aoi (palet)', tl:'Zona ng Aoi (pallet)', en:'Aoi zone (pallet)'},
+  obara:   {bg:'#b1a0c7', fg:'#2e1065', ja:'小原小物素材エリアその他', id:'Area material kecil Obara', tl:'Maliit na materyales ng Obara', en:'Obara small parts area'},
+  daisha:  {bg:'#31869b', fg:'#fff',    ja:'代車管理の在庫', id:'Stok troli pengganti', tl:'Stock ng kapalit na cart', en:'Spare cart stock'},
+  hasu:    {bg:'#da9694', fg:'#450a0a', ja:'端数', id:'Sisa (pecahan)', tl:'Sobra / tira', en:'Odd lot'},
+  temp:    {bg:'#fde9d9', fg:'#431407', ja:'出荷一時置き', id:'Tempat sementara kirim', tl:'Pansamantalang lagayan', en:'Shipping temp area'},
+  line:    {bg:'#1f4e79', fg:'#fff',    ja:'脱脂ライン', id:'Lini degreasing', tl:'Linya ng degreasing', en:'Degreasing line'},
+  pillar:  {bg:'#000000', fg:'#fff',    ja:'柱', id:'Tiang', tl:'Haligi', en:'Pillar'},
+  wall:    {bg:'#808080', fg:'#fff',    ja:'壁', id:'Dinding', tl:'Pader', en:'Wall'},
+  other:   {bg:'#ffffff', fg:'#111827', ja:'その他', id:'Lainnya', tl:'Iba pa', en:'Other'}
+};
+
+/* ===== 画面の言葉 ===== */
+const I18N = {
+  ja:{ title:'脱脂レイアウト図', lfT:'🚜 リフト（リフト走行エリアを走る）', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
+       editing:'✏️ 編集中：マス目に沿って移動／黄色い角でサイズ変更／× で削除。終わったら「編集おわり」', selT:'🎯 選んだブロック',
+       dup:'📄 コピー', del:'🗑 削除', addT:'➕ ブロックを追加', addH:'色を押すと画面の真ん中に追加されます',
+       toolT:'💾 保存・共有', exp:'⬇ ファイルに保存', imp:'⬆ ファイルを読込', print:'🖨 印刷', reset:'初期化',
+       toolH:'他のタブレットに同じ配置を入れるときは「ファイルに保存」→ 相手で「ファイルを読込」',
+       msT:'🐥 マスコット（脱脂ラインで働く）', msAdd:'➕ マスコット追加', msH:'マスコットをタップすると名前が出ます',
+       lgT:'🎨 色の意味', tape:'※テープの外から外で計測（テープ幅5cm）', shipT:'🕗 出荷時間', newBlk:'新しい置き場', newMs:'新人',
+       cDel:'このブロックを削除しますか？', cReset:'レイアウトとマスコットを最初の状態に戻しますか？',
+       saved:'保存しました', loaded:'読み込みました', bad:'ファイルが読めませんでした', noLine:'「脱脂ライン」のブロックがないので、マスコットはお休み中です',
+       ship:['8時 パネル出荷 → 10時に戻ってパネル素材を引いてくる。出荷後、パネル在庫をパネル出荷レーンへ移動',
+             '8時 BC向け1便（出荷レーンに置いてある）','10時すぎ BC向け2便（出荷レーン）','10時 ニイテック出荷（夜勤で準備）',
+             '18時 BC向け3便（一時置き場に置く。出荷レーンには1便が置いてある）','19時 ニイテック出荷（昼が準備・夜が確認）','21時 BC向け4便（1便の前に置く）'] },
+  id:{ title:'Peta Layout Degreasing', lfT:'🚜 Forklift (jalan di area forklift)', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
+       editing:'✏️ Mode edit: seret untuk pindah / sudut kuning untuk ubah ukuran / × untuk hapus', selT:'🎯 Blok terpilih',
+       dup:'📄 Salin', del:'🗑 Hapus', addT:'➕ Tambah blok', addH:'Tekan warna untuk menambah di tengah layar',
+       toolT:'💾 Simpan & bagi', exp:'⬇ Simpan file', imp:'⬆ Buka file', print:'🖨 Cetak', reset:'Reset',
+       toolH:'Untuk tablet lain: "Simpan file" lalu "Buka file" di tablet itu',
+       msT:'🐥 Maskot (bekerja di lini degreasing)', msAdd:'➕ Tambah maskot', msH:'Ketuk maskot untuk melihat namanya',
+       lgT:'🎨 Arti warna', tape:'*Diukur dari luar ke luar selotip (lebar 5 cm)', shipT:'🕗 Jam pengiriman', newBlk:'Tempat baru', newMs:'Baru',
+       cDel:'Hapus blok ini?', cReset:'Kembalikan layout dan maskot ke awal?',
+       saved:'Tersimpan', loaded:'Berhasil dibuka', bad:'File tidak bisa dibaca', noLine:'Tidak ada blok lini degreasing, maskot sedang istirahat',
+       ship:['08:00 Kirim panel → kembali 10:00 bawa material panel. Setelah kirim, pindahkan stok panel ke jalur kirim panel',
+             '08:00 BC rit 1 (sudah di jalur kirim)','Lewat 10:00 BC rit 2 (jalur kirim)','10:00 Kirim Niytec (disiapkan shift malam)',
+             '18:00 BC rit 3 (taruh di tempat sementara; rit 1 ada di jalur kirim)','19:00 Kirim Niytec (siang siapkan, malam cek)','21:00 BC rit 4 (taruh di depan rit 1)'] },
+  tl:{ title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift (tumatakbo sa forklift area)', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
+       editing:'✏️ Edit mode: i-drag para ilipat / dilaw na sulok para palakihin / × para burahin', selT:'🎯 Napiling block',
+       dup:'📄 Kopyahin', del:'🗑 Burahin', addT:'➕ Magdagdag ng block', addH:'Pindutin ang kulay para idagdag sa gitna ng screen',
+       toolT:'💾 I-save at ibahagi', exp:'⬇ I-save sa file', imp:'⬆ Buksan ang file', print:'🖨 I-print', reset:'I-reset',
+       toolH:'Para sa ibang tablet: "I-save sa file" tapos "Buksan ang file" doon',
+       msT:'🐥 Maskot (nagtatrabaho sa degreasing line)', msAdd:'➕ Magdagdag ng maskot', msH:'I-tap ang maskot para makita ang pangalan',
+       lgT:'🎨 Kahulugan ng kulay', tape:'*Sinusukat mula labas hanggang labas ng tape (5 cm)', shipT:'🕗 Oras ng padala', newBlk:'Bagong lagayan', newMs:'Bago',
+       cDel:'Burahin ang block na ito?', cReset:'Ibalik sa simula ang layout at maskot?',
+       saved:'Na-save', loaded:'Nabuksan', bad:'Hindi mabasa ang file', noLine:'Walang degreasing line block, nagpapahinga ang maskot',
+       ship:['8:00 Padala ng panel → babalik 10:00 dala ang materyales. Pagkatapos, ilipat ang panel stock sa panel lane',
+             '8:00 BC biyahe 1 (nasa shipping lane)','Lampas 10:00 BC biyahe 2 (shipping lane)','10:00 Padala sa Niytec (inihanda ng night shift)',
+             '18:00 BC biyahe 3 (sa pansamantalang lagayan; nasa lane ang biyahe 1)','19:00 Padala sa Niytec (araw naghanda, gabi nag-check)','21:00 BC biyahe 4 (sa harap ng biyahe 1)'] },
+  en:{ title:'Degreasing Layout Map', lfT:'🚜 Forklifts (driving in the forklift area)', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
+       editing:'✏️ Editing: drag to move / yellow corner to resize / × to delete. Press "Done" when finished', selT:'🎯 Selected block',
+       dup:'📄 Copy', del:'🗑 Delete', addT:'➕ Add block', addH:'Tap a color to add it in the middle of the screen',
+       toolT:'💾 Save & share', exp:'⬇ Save to file', imp:'⬆ Load file', print:'🖨 Print', reset:'Reset',
+       toolH:'For other tablets: "Save to file", then "Load file" on that tablet',
+       msT:'🐥 Mascots (working on the degreasing line)', msAdd:'➕ Add mascot', msH:'Tap a mascot to see its name',
+       lgT:'🎨 Color meaning', tape:'*Measured outside to outside of tape (5 cm wide)', shipT:'🕗 Shipping times', newBlk:'New area', newMs:'Rookie',
+       cDel:'Delete this block?', cReset:'Reset layout and mascots to the initial state?',
+       saved:'Saved', loaded:'Loaded', bad:'Could not read the file', noLine:'No degreasing line block, mascots are resting',
+       ship:['8:00 Panel shipping → back at 10:00 with panel material. After shipping, move panel stock to the panel lane',
+             '8:00 BC trip 1 (already in the shipping lane)','After 10:00 BC trip 2 (shipping lane)','10:00 Niytec shipping (prepared by night shift)',
+             '18:00 BC trip 3 (put in temp area; trip 1 is in the lane)','19:00 Niytec shipping (day prepares, night checks)','21:00 BC trip 4 (put in front of trip 1)'] }
+};
+
+/* ===== 初期レイアウト（Excel「脱脂レイアウト」シートから作成。ここを書き換えれば初期配置を変えられる） =====
+   [区分, 表示名, x, y, 幅, 高さ, 幅記号(A/B/C/D)] */
+const DEFAULT_LAYOUT = [
+  ['wall','',0,0,1600,34], ['wall','',1530,34,70,920],
+  ['aisle','',0,34,36,190], ['aisle','',0,410,36,560], ['aisle','',36,954,1564,18], ['aisle','',786,576,34,378],
+  ['aisle','',572,746,214,34], ['aisle','',572,848,214,34],   // 出荷エリア横のグレー部分も歩行帯
+  ['charger','リフト充電器',36,34,70,202,'D'],
+  ['shipFin','パネル出荷',106,34,108,101,'C'], ['shipFin','BC向け出荷品\n一時置き',106,135,108,101],
+  ['stockFin','パネル在庫',214,34,108,101,'C'], ['shipFin','BC向け出荷品\n一時置き',214,135,108,101],
+  ['stockFin','小原在庫601',322,34,108,202,'C'],
+  ['empty','パネル空箱',430,34,106,101,'C'], ['stockFin','小原翌日分',430,135,106,101],
+  ['stockFin','V017',536,34,72,101,'C'], ['empty','ニイテック空箱',536,135,72,101],
+  ['material','パネル素材',608,34,72,202,'C'], ['material','ニイテック素材',680,34,72,202,'C'],
+  ['empty','⑪空箱',752,34,72,202,'A'], ['empty','⑩空箱',824,34,72,202,'A'], ['empty','⑨空箱',896,34,72,202,'A'],
+  ['empty','⑧空箱',968,34,72,202,'A'], ['empty','⑦空箱',1040,34,72,202,'A'],
+  ['material','⑥素材',1112,34,72,202,'A'], ['material','⑤素材',1184,34,72,202,'A'], ['material','④素材',1256,34,72,202,'A'],
+  ['material','③素材',1328,34,72,202,'A'], ['material','②D016',1400,34,65,202,'B'], ['material','①D083',1465,34,65,202,'B'],
+  ['material','A048＆A049',1356,372,174,68], ['other','ハンガー台車',1458,474,72,102],
+  ['shipFin','ニイテック出荷',36,442,70,68,'A'], ['material','601素材',36,510,70,68],
+  ['stockFin','750',36,578,70,68], ['stockFin','520',36,646,70,68], ['material','351D',36,714,70,68],
+  ['material','900B',36,782,70,68], ['material','459D',36,850,70,68], ['stockFin','951',36,918,70,36],
+  ['empty','小原箱',106,680,72,274,'A'],
+  ['empty','運転手が持ってきた箱＆素材置場',178,442,72,512,'A'],
+  ['empty','素材の箱＆鉄パレ置場（返却）',250,442,72,512,'A'],
+  ['shipFin','出荷レーン',322,442,72,440,'A'], ['stockFin','直納在庫',394,442,106,440,'A'],
+  ['empty','パネル試作パレット',322,882,214,72],
+  ['daiko','大幸ゾーン',500,610,72,272],
+  ['shipArea','出荷エリア',572,576,214,102], ['aoi','あおいゾーン',572,678,142,68], ['temp','出荷\n一時置き',714,678,72,68],
+  ['obara','小原小物素材エリア\nその他ゾーン',572,780,214,68], ['daisha','代車管理の在庫',572,882,214,34],
+  ['other','ラック',572,916,70,38], ['hasu','端数',642,916,72,38], ['other','棚',714,916,72,38],
+  ['line','脱脂ライン',820,576,710,378],
+  ['pillar','',526,24,20,20], ['pillar','',1030,34,20,20], ['pillar','',1522,40,20,20],
+  ['pillar','',536,566,20,20], ['pillar','',1034,566,20,20], ['pillar','',1516,566,20,20]
+];
+const DEFAULT_MASCOTS = ['サントソ','デウィ','アウン','佐藤','鈴木'];
+const DEFAULT_LIFTS = ['リフト1号','リフト2号','リフト3号'];
+const LIFT_COLORS = ['#f59e0b','#ef4444','#22c55e','#3b82f6','#a855f7','#ec4899'];
+const HATS = ['#facc15','#f472b6','#38bdf8','#4ade80','#fb923c','#a78bfa','#f87171','#2dd4bf'];
+const SHIRTS = ['#3b82f6','#8b5cf6','#0ea5e9','#22c55e','#f97316','#ec4899','#64748b','#14b8a6'];
+
+const KEY = 'dasshi_map_v2';
+const G = 18;      // 1マスの大きさ。移動・サイズ変更はマス単位だけ（指でもきれいに揃う）
+let uid = 1;
+// 初期配置もマス目に合わせる（四隅をマスに丸めるので、隣どうしの隙間ができない）
+const g = v => Math.round(v / G) * G;
+const mkBlocks = () => DEFAULT_LAYOUT.map(a => {
+  const x = g(a[2]), y = g(a[3]);
+  const pil = a[0] === 'pillar';   // 柱は1マス
+  return {id:uid++, cat:a[0], label:a[1], x, y, w: pil ? G : Math.max(G, g(a[2]+a[4]) - x), h: pil ? G : Math.max(G, g(a[3]+a[5]) - y), wd:a[6]||''};
+});
+const mkMascots = () => [...DEFAULT_MASCOTS.map((n,i) => ({id:uid++, kind:'man', name:n, c:i})),
+                         ...DEFAULT_LIFTS.map((n,i) => ({id:uid++, kind:'lift', name:n, c:i}))];
+
+let S = {blocks:mkBlocks(), mascots:mkMascots(), rev:3};
+let lang = 'ja', editing = false, selId = null, Z = 1, undoStack = [];
+try {
+  const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (d && Array.isArray(d.blocks)) S = d;
+  lang = localStorage.getItem('dasshi_lang') || 'ja';
+} catch(e) {}
+if (!I18N[lang]) lang = 'ja';
+uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1;
+if (!S.rev) {   // 前の版で保存した配置に、追加した歩行帯2本だけ足す
+  DEFAULT_LAYOUT.filter(a => a[0] === 'aisle' && a[2] === 572).forEach(a => {
+    const x = g(a[2]), y = g(a[3]);
+    S.blocks.push({id:uid++, cat:'aisle', label:'', x, y, w:g(a[2]+a[4]) - x, h:g(a[3]+a[5]) - y, wd:''});
+  });
+  S.rev = 3;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+}
+
+const T = () => I18N[lang];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const snap = v => Math.round(v / G) * G;
+const catOf = b => CATS[b.cat] || CATS.other;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2200); }
+
+/* ===== 元に戻す（削除・移動のやり直し＝失敗しても大丈夫） ===== */
+function pushUndo() { undoStack.push(JSON.stringify(S.blocks)); if (undoStack.length > 30) undoStack.shift(); $('bUndo').disabled = false; }
+function undo() { if (!undoStack.length) return; S.blocks = JSON.parse(undoStack.pop()); $('bUndo').disabled = !undoStack.length; save(); renderBlocks(); }
+
+/* ===== マップ描画 ===== */
+function stageSize() {
+  let w = 400, h = 300;
+  S.blocks.forEach(b => { w = Math.max(w, b.x + b.w); h = Math.max(h, b.y + b.h); });
+  return {w: w + 20, h: h + 20};
+}
+function applyZoom() {
+  const s = stageSize(), st = $('stage');
+  st.style.width = s.w + 'px'; st.style.height = s.h + 'px'; st.style.setProperty('--g', G + 'px'); st.style.transform = `scale(${Z})`;
+  $('wrap').style.width = s.w * Z + 'px'; $('wrap').style.height = s.h * Z + 'px';
+}
+function fit() { const v = $('view'), s = stageSize(); Z = Math.max(.2, Math.min((v.clientWidth - 32) / s.w, (v.clientHeight - 32) / s.h)); applyZoom(); }
+function zoom(k) { Z = Math.max(.2, Math.min(3, Z * k)); applyZoom(); }
+
+function renderBlocks() {
+  const st = $('stage');
+  st.querySelectorAll('.blk').forEach(e => e.remove());
+  S.blocks.forEach(b => {
+    const c = catOf(b), el = document.createElement('div');
+    // 文字の大きさと向き：横書き・縦書きのうち、文字が大きく入る方を自動で選ぶ
+    const lines = String(b.label || ' ').split('\n'), len = Math.max(...lines.map(l => l.length)) || 1;
+    const fsH = Math.min((b.w - 8) / (len + .3), (b.h - 10) / (lines.length * 1.3));
+    const fsV = Math.min((b.h - 10) / (len + .3), (b.w - 8) / (lines.length * 1.3));
+    const vert = fsV > fsH * 1.15;
+    const fs = Math.max(8, Math.min(20, vert ? fsV : fsH));
+    el.className = 'blk' + (b.id === selId ? ' sel' : '') + (b.cat === 'line' ? ' line' : '') +
+                   (['wall','aisle'].includes(b.cat) ? ' flat' : '') + (b.cat === 'aisle' ? ' walk' : '') + (b.cat === 'pillar' ? ' pillar' : '') +
+                   (vert ? ' v' : '');
+    el.dataset.id = b.id;
+    el.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:${c.bg};color:${c.fg};font-size:${fs}px`;
+    el.innerHTML = `<span class="lb">${esc(b.label)}</span>${b.wd ? `<span class="wd">${esc(b.wd)}</span>` : ''}
+                    <div class="x">×</div><div class="rz"></div>`;
+    if (b.cat === 'line') for (let i = 0; i < 9; i++) {           // 脱脂の泡
+      const s = 6 + Math.random() * 12, bu = document.createElement('span');
+      bu.className = 'bub';
+      bu.style.cssText = `left:${Math.random()*95}%;width:${s}px;height:${s}px;animation-duration:${5+Math.random()*6}s;animation-delay:${-Math.random()*8}s`;
+      el.appendChild(bu);
+    }
+    st.appendChild(el);
+  });
+  applyZoom();
+  renderSel();
+}
+
+/* ===== ドラッグ・サイズ変更・選択（マウスとタッチ両対応） ===== */
+let act = null;
+$('stage').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.blk');
+  if (!el) { if (editing) { selId = null; renderBlocks(); } return; }
+  const b = S.blocks.find(x => x.id == el.dataset.id);
+  if (!editing) {                                     // ふだんはタップで名前を表示（小さい置き場も読める）
+    if (b.label) toast(`${b.label.replace(/\n/g,'')}（${catOf(b)[lang]}）`);
+    return;
+  }
+  if (e.target.classList.contains('x')) { delSel(); return; }
+  e.preventDefault();
+  if (selId !== b.id) { selId = b.id; renderBlocks(); }
+  act = {b, mode: e.target.classList.contains('rz') ? 'rz' : 'mv', sx:e.clientX, sy:e.clientY,
+         ox:b.x, oy:b.y, ow:b.w, oh:b.h, moved:false};
+});
+document.addEventListener('pointermove', e => {
+  if (!act) return;
+  const dx = (e.clientX - act.sx) / Z, dy = (e.clientY - act.sy) / Z;
+  if (!act.moved && Math.abs(dx) + Math.abs(dy) < G / 2) return;
+  if (!act.moved) { pushUndo(); act.moved = true; }
+  const b = act.b, el = $('stage').querySelector(`.blk[data-id="${b.id}"]`);
+  if (act.mode === 'mv') { b.x = Math.max(0, snap(act.ox + dx)); b.y = Math.max(0, snap(act.oy + dy)); }
+  else { b.w = Math.max(G, snap(act.ow + dx)); b.h = Math.max(G, snap(act.oh + dy)); toast(`${b.w / G} × ${b.h / G} ${T().cells}`); }
+  Object.assign(el.style, {left:b.x+'px', top:b.y+'px', width:b.w+'px', height:b.h+'px'});
+});
+document.addEventListener('pointerup', () => {
+  if (!act) return;
+  if (act.moved) { save(); renderBlocks(); }
+  act = null;
+});
+
+/* ===== 選んだブロックの編集 ===== */
+function renderSel() {
+  const b = S.blocks.find(x => x.id === selId);
+  $('pSel').style.display = editing && b ? '' : 'none';
+  if (!b) return;
+  if (document.activeElement !== $('sLabel')) $('sLabel').value = b.label;
+  $('sCat').value = b.cat; $('sWd').value = b.wd || '';
+}
+let typingUndo = false;
+function editSel(k, v) {
+  const b = S.blocks.find(x => x.id === selId); if (!b) return;
+  if (k !== 'label' || !typingUndo) pushUndo();
+  typingUndo = (k === 'label');
+  b[k] = v; save(); renderBlocks();
+}
+$('sLabel').addEventListener('blur', () => typingUndo = false);
+function delSel() {
+  const b = S.blocks.find(x => x.id === selId); if (!b) return;
+  if (!confirm(T().cDel + (b.label ? `\n「${b.label.replace(/\n/g,'')}」` : ''))) return;
+  pushUndo(); S.blocks = S.blocks.filter(x => x !== b); selId = null; save(); renderBlocks();
+}
+function dupSel() {
+  const b = S.blocks.find(x => x.id === selId); if (!b) return;
+  pushUndo(); const n = {...b, id:uid++, x:b.x + 20, y:b.y + 20}; S.blocks.push(n); selId = n.id; save(); renderBlocks();
+}
+function addBlock(cat) {
+  pushUndo();
+  const v = $('view');
+  const cx = snap((v.scrollLeft + v.clientWidth / 2 - 16) / Z - 60), cy = snap((v.scrollTop + v.clientHeight / 2 - 16) / Z - 40);
+  const big = cat === 'line';
+  const n = {id:uid++, cat, label: cat === 'pillar' ? '' : (big ? CATS.line.ja : T().newBlk),
+             x:Math.max(0,cx), y:Math.max(0,cy), w: G * (cat === 'pillar' ? 1 : big ? 22 : 6), h: G * (cat === 'pillar' ? 1 : big ? 13 : 4), wd:''};
+  S.blocks.push(n); selId = n.id; save(); renderBlocks();
+}
+
+/* ===== 編集モード切替 ===== */
+function toggleEdit() {
+  editing = !editing; selId = null;
+  document.body.classList.toggle('editing', editing);
+  if (editing) $('side').classList.remove('hide');
+  renderTexts(); renderBlocks();
+}
+function toggleSide() { $('side').classList.toggle('hide'); setTimeout(fit, 50); }
+
+/* ===== マスコット（脱脂ラインの中を上下左右に歩いて働く） ===== */
+function mascotSVG(m) {
+  const hat = HATS[m.c % HATS.length], shirt = SHIRTS[m.c % SHIRTS.length];
+  return `<svg viewBox="0 0 40 52">
+    <ellipse cx="20" cy="50" rx="11" ry="2.5" fill="rgba(0,0,0,.25)"/>
+    <rect class="legL" x="14" y="38" width="5" height="10" rx="2.5" fill="#1e293b"/>
+    <rect class="legR" x="21" y="38" width="5" height="10" rx="2.5" fill="#1e293b"/>
+    <g class="bodyG">
+      <rect x="10.5" y="27" width="19" height="14" rx="6.5" fill="${shirt}"/>
+      <rect x="10.5" y="33" width="19" height="2.4" fill="#fde047"/>
+      <g class="arm"><rect x="27" y="28" width="4.5" height="10" rx="2.2" fill="${shirt}"/>
+        <rect x="28" y="36" width="2.6" height="7" rx="1" fill="#94a3b8"/><circle cx="29.3" cy="43.5" r="2.2" fill="none" stroke="#94a3b8" stroke-width="1.6"/></g>
+      <rect x="8.5" y="28" width="4.5" height="10" rx="2.2" fill="${shirt}"/>
+      <circle cx="20" cy="18" r="10.5" fill="#fcd9b6"/>
+      <circle cx="16.3" cy="19.5" r="1.6" fill="#1f2937"/><circle cx="23.7" cy="19.5" r="1.6" fill="#1f2937"/>
+      <circle cx="16.8" cy="19" r=".5" fill="#fff"/><circle cx="24.2" cy="19" r=".5" fill="#fff"/>
+      <ellipse cx="13.5" cy="22.5" rx="2" ry="1.2" fill="#fda4af"/><ellipse cx="26.5" cy="22.5" rx="2" ry="1.2" fill="#fda4af"/>
+      <path d="M18 23.2 q2 1.8 4 0" stroke="#7c2d12" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+      <path d="M8.8 15.5 a11.2 10.5 0 0 1 22.4 0 z" fill="${hat}"/>
+      <rect x="6.5" y="14.5" width="27" height="3.2" rx="1.6" fill="${hat}" stroke="rgba(0,0,0,.15)" stroke-width=".6"/>
+      <rect x="18.6" y="5.6" width="2.8" height="9" rx="1.2" fill="rgba(255,255,255,.55)"/>
+    </g></svg><span class="spark">✨</span>`;
+}
+function liftSVG(m) {
+  const col = LIFT_COLORS[m.c % LIFT_COLORS.length];
+  return `<svg viewBox="0 0 70 52">
+    <ellipse cx="34" cy="49" rx="27" ry="3" fill="rgba(0,0,0,.25)"/>
+    <rect x="50" y="6" width="4.5" height="36" rx="1.5" fill="#475569"/>
+    <g class="fork"><rect x="53" y="38" width="15" height="3" rx="1" fill="#334155"/><rect x="52" y="24" width="3" height="17" fill="#334155"/>
+      <rect x="55.5" y="26" width="12" height="11.5" rx="1.5" fill="#d6a46b" stroke="#a16207" stroke-width=".8"/>
+      <path d="M55.5 31.5 h12" stroke="#a16207" stroke-width=".8"/></g>
+    <rect x="3" y="20" width="12" height="20" rx="5" fill="#334155"/>
+    <rect x="9" y="23" width="42" height="17" rx="6" fill="${col}"/>
+    <rect x="9" y="31" width="42" height="2.5" fill="rgba(0,0,0,.18)"/>
+    <path d="M15 23 V7 H46 V23" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle class="pat" cx="30" cy="4.5" r="3" fill="#fb923c"/>
+    <circle cx="31" cy="16" r="6.5" fill="#fcd9b6"/>
+    <path d="M24.3 14.5 a6.8 6.3 0 0 1 13.4 0 z" fill="#facc15"/><rect x="23" y="13.8" width="16" height="2.2" rx="1.1" fill="#facc15"/>
+    <circle cx="33.5" cy="17.5" r="1.2" fill="#1f2937"/><ellipse cx="35.5" cy="19.8" rx="1.5" ry=".9" fill="#fda4af"/>
+    <g class="wh"><circle cx="18" cy="41" r="7" fill="#111827"/><circle cx="18" cy="41" r="2.6" fill="#9ca3af"/><rect x="17.3" y="35" width="1.4" height="3" fill="#9ca3af"/></g>
+    <g class="wh"><circle cx="44" cy="42" r="6" fill="#111827"/><circle cx="44" cy="42" r="2.2" fill="#9ca3af"/><rect x="43.3" y="37" width="1.4" height="2.6" fill="#9ca3af"/></g>
+  </svg>`;
+}
+const LW = 70, LH = 52;    // リフトの大きさ（当たり判定）
+const live = new Map();    // マスコットの動き（保存しない）
+function lineBlock() { return S.blocks.find(b => b.cat === 'line'); }
+const ovl = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+// リフトが入れる場所か？（置き場・壁・歩行帯・脱脂ライン・他のリフトと重ならない）
+function liftFree(x, y, self) {
+  const s = stageSize(), r = {x, y, w:LW, h:LH};
+  if (x < 0 || y < 0 || x + LW > s.w - 20 || y + LH > s.h - 20) return false;
+  if (S.blocks.some(b => ovl(r, b))) return false;
+  for (const [id, p] of live) if (id !== self && p.kind === 'lift' && p.el && p.el.style.display !== 'none' && ovl(r, {x:p.x, y:p.y, w:LW, h:LH})) return false;
+  return true;
+}
+function liftSpot(self) {
+  const s = stageSize();
+  for (let i = 0; i < 400; i++) {
+    const x = Math.floor(Math.random() * (s.w - LW) / G) * G, y = Math.floor(Math.random() * (s.h - LH) / G) * G;
+    if (liftFree(x, y, self)) return {x, y};
+  }
+  return null;
+}
+function renderMascots() {
+  const st = $('stage');
+  st.querySelectorAll('.ms').forEach(e => e.remove());
+  const L = lineBlock();
+  S.mascots.forEach((m, i) => {
+    if (!m.kind) m.kind = 'man';
+    const el = document.createElement('div');
+    el.className = 'ms work' + (m.kind === 'lift' ? ' lift' : '');
+    el.innerHTML = m.kind === 'lift' ? liftSVG(m) : mascotSVG(m);
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); showName(m, el); });
+    st.appendChild(el);
+    let p = live.get(m.id);
+    if (!p) {
+      if (m.kind === 'lift') { const sp = liftSpot(m.id); p = {kind:'lift', x:sp ? sp.x : -999, y:sp ? sp.y : -999, mode:'work', until:0, left:false}; }
+      else if (L) p = {kind:'man', x: 20 + (i * 97) % Math.max(40, L.w - 60), y: 20 + (i * 61) % Math.max(40, L.h - 70), tx:0, ty:0, mode:'work', until:0, left:false};
+    }
+    if (p) { p.el = el; live.set(m.id, p); }
+  });
+  renderMsList();
+}
+function showName(m, el) {
+  const p = live.get(m.id); if (p) { p.mode = 'work'; p.until = performance.now() + 2300; }
+  el.querySelectorAll('.name').forEach(n => n.remove());
+  const n = document.createElement('div'); n.className = 'name'; n.textContent = m.name || '？';
+  el.appendChild(n); setTimeout(() => n.remove(), 2200);
+  el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
+}
+function setCls(p) { p.el.className = 'ms ' + p.mode + (p.kind === 'lift' ? ' lift' : '') + (p.left ? ' left' : '') + (p.el.classList.contains('hop') ? ' hop' : ''); }
+
+/* 作業者：脱脂ラインの中を上下左右に歩く */
+function tickMan(p, now, dt, L) {
+  p.el.style.display = L ? '' : 'none';
+  if (!L) return;
+  const maxX = Math.max(0, L.w - 60), maxY = Math.max(0, L.h - 78);
+  p.x = Math.min(Math.max(p.x, 0), maxX); p.y = Math.min(Math.max(p.y, 0), maxY);   // ラインが動いても中に留まる
+  if (p.mode === 'work' && now > p.until) {
+    const dir = Math.floor(Math.random() * 4), dist = 50 + Math.random() * 180;
+    p.tx = p.x; p.ty = p.y;
+    if (dir === 0) p.tx = Math.min(maxX, p.x + dist); if (dir === 1) p.tx = Math.max(0, p.x - dist);
+    if (dir === 2) p.ty = Math.min(maxY, p.y + dist); if (dir === 3) p.ty = Math.max(0, p.y - dist);
+    if (dir < 2) p.left = p.tx < p.x;
+    p.mode = 'walk';
+  }
+  if (p.mode === 'walk') {
+    const sp = 45 * dt, dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+    if (d <= sp) { p.x = p.tx; p.y = p.ty; p.mode = 'work'; p.until = now + 1500 + Math.random() * 3000; }
+    else { p.x += dx / d * sp; p.y += dy / d * sp; }
+  }
+  p.el.style.left = (L.x + p.x) + 'px'; p.el.style.top = (L.y + p.y) + 'px';
+  p.el.style.zIndex = 40 + Math.round(p.y);
+}
+/* リフト：何も置いていない床を上下左右に走る。前がふさがったら止まって荷役（フォーク上下） */
+function tickLift(p, id, now, dt) {
+  if (p.x < -100 || !liftFree(p.x, p.y, id)) {        // 置き場を動かして重なったら空いている床へ移る
+    const sp = liftSpot(id);
+    if (!sp) { p.el.style.display = 'none'; p.x = -999; return; }
+    p.x = sp.x; p.y = sp.y; p.mode = 'work'; p.until = now + 800;
+  }
+  p.el.style.display = '';
+  if (p.mode === 'work' && now > p.until) {
+    p.dir = Math.floor(Math.random() * 4); p.rest = G * (3 + Math.floor(Math.random() * 14));
+    if (p.dir < 2) p.left = p.dir === 1;
+    p.mode = 'walk';
+  }
+  if (p.mode === 'walk') {
+    const v = Math.min(p.rest, 70 * dt), nx = p.x + (p.dir === 0 ? v : p.dir === 1 ? -v : 0), ny = p.y + (p.dir === 2 ? v : p.dir === 3 ? -v : 0);
+    if (v > 0 && liftFree(nx, ny, id)) { p.x = nx; p.y = ny; p.rest -= v; }
+    else p.rest = 0;
+    if (p.rest <= 0) { p.mode = 'work'; p.until = now + 1200 + Math.random() * 2500; }
+  }
+  p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px';
+  p.el.style.zIndex = 45 + Math.round(p.y / 10);
+}
+let lastT = performance.now(), warned = false;
+function tick(now) {
+  const dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
+  const L = lineBlock();
+  if (!L && !warned && S.mascots.some(m => m.kind !== 'lift')) { warned = true; toast(T().noLine); }
+  if (L) warned = false;
+  S.mascots.forEach(m => {
+    const p = live.get(m.id); if (!p || !p.el) return;
+    if (p.kind === 'lift') tickLift(p, m.id, now, dt); else tickMan(p, now, dt, L);
+    setCls(p);
+  });
+  requestAnimationFrame(tick);
+}
+function renderMsList() {
+  [['man','msList'],['lift','lfList']].forEach(([kind, box]) => {
+    const el = $(box); el.innerHTML = '';
+    S.mascots.filter(m => (m.kind || 'man') === kind).forEach(m => {
+      const r = document.createElement('div'); r.className = 'row';
+      r.innerHTML = `<div class="mface" style="${kind === 'lift' ? 'width:42px;height:32px' : ''}">${kind === 'lift' ? liftSVG(m) : mascotSVG(m)}</div>
+        <input value="${esc(m.name)}" maxlength="12"><button class="mini gray">🎨</button><button class="mini del">×</button>`;
+      r.querySelector('input').onchange = e => { m.name = e.target.value.trim(); save(); };
+      r.querySelectorAll('button')[0].onclick = () => { m.c = (m.c + 1) % (kind === 'lift' ? LIFT_COLORS.length : HATS.length); save(); renderMascots(); };
+      r.querySelectorAll('button')[1].onclick = () => { S.mascots = S.mascots.filter(x => x !== m); live.delete(m.id); save(); renderMascots(); };
+      el.appendChild(r);
+    });
+  });
+}
+function addMascot(kind) {
+  const same = S.mascots.filter(m => (m.kind || 'man') === kind);
+  if (same.length >= 12) return;
+  S.mascots.push({id:uid++, kind, name: kind === 'lift' ? `${T().newLift}${same.length + 1}` : T().newMs, c:same.length});
+  save(); renderMascots();
+}
+
+/* ===== ファイル保存・読込（Wi-Fiなしで他のタブレットへ同じ配置を渡す） ===== */
+function exportFile() {
+  const d = new Date(), ymd = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({app:'dasshi_map', ver:'2026-11-28', ...S}, null, 1)], {type:'application/json'}));
+  a.download = `脱脂レイアウト_${ymd}.json`; a.click(); toast(T().saved);
+}
+function importFile(inp) {
+  const f = inp.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t);
+    if (!Array.isArray(d.blocks)) throw 0;           // 違うファイルは読まない（ポカヨケ）
+    pushUndo(); S = {blocks:d.blocks, mascots:Array.isArray(d.mascots) ? d.mascots : S.mascots};
+    uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1;
+    live.clear(); save(); renderBlocks(); renderMascots(); fit(); toast(T().loaded);
+  }).catch(() => toast(T().bad)).finally(() => inp.value = '');
+}
+function resetAll() {
+  if (!confirm(T().cReset)) return;
+  pushUndo(); uid = 1; S = {blocks:mkBlocks(), mascots:mkMascots(), rev:3}; live.clear(); selId = null;
+  save(); renderBlocks(); renderMascots(); fit();
+}
+
+/* ===== 言葉の切替 ===== */
+function renderTexts() {
+  const t = T();
+  document.documentElement.lang = lang; document.title = t.title;
+  $('t-title').textContent = t.title; $('bEdit').textContent = editing ? t.editOn : t.edit;
+  $('bEdit').classList.toggle('edit-on', editing);
+  ['undo','editing','selT','dup','del','addT','addH','toolT','exp','imp','print','reset','toolH','msT','msAdd','msH','lfT','lfAdd','lfH','lgT','tape','shipT']
+    .forEach(k => $('t-' + k).textContent = t[k]);
+  $('bFit').textContent = t.fit;
+  ['pAdd','pTools'].forEach(id => $(id).style.display = editing ? '' : 'none');
+  $('sCat').innerHTML = Object.entries(CATS).map(([k,c]) => `<option value="${k}">${esc(c[lang])}</option>`).join('');
+  $('addChips').innerHTML = Object.entries(CATS).map(([k,c]) =>
+    `<button class="chip" style="background:${c.bg};color:${c.fg}" onclick="addBlock('${k}')">${esc(c[lang])}</button>`).join('');
+  $('legend').innerHTML = Object.entries(CATS).filter(([k]) => !['wall','other'].includes(k))
+    .map(([k,c]) => `<span><i style="background:${c.bg}"></i>${esc(c[lang])}</span>`).join('')
+    + `<span style="grid-column:1/-1"><i style="background:#d6d9de"></i>🚜 ${esc(t.liftArea)}</span>`;
+  $('shipNote').innerHTML = t.ship.map(s => `<li>${esc(s)}</li>`).join('');
+  renderSel();
+}
+function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} renderTexts(); }
+
+/* ===== 起動 ===== */
+$('lang').value = lang;
+renderTexts(); renderBlocks(); renderMascots();
+if (window.innerWidth < 900) $('side').classList.add('hide');
+setTimeout(fit, 30);
+window.addEventListener('resize', () => clearTimeout(window._r) || (window._r = setTimeout(fit, 200)));
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
