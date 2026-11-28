@@ -238,6 +238,11 @@
       <h3 id="t-msT"></h3>
       <div id="msList"></div>
       <button class="mini add" onclick="addMascot('man')" id="t-msAdd"></button>
+      <!-- 編集モードのときだけ：役割の名前を変える（言語ごと。空にすると最初の名前） -->
+      <div id="roleEd" style="display:none; margin-top:8px">
+        <p class="hint" id="t-roleEdT"></p>
+        <div class="row"><input data-nk="roleIn" maxlength="10" oninput="editName(this)"><input data-nk="roleOut" maxlength="10" oninput="editName(this)"><input data-nk="rolePat" maxlength="10" oninput="editName(this)"></div>
+      </div>
       <p class="hint" id="t-msH"></p>
     </div>
     <div class="panel">
@@ -262,6 +267,8 @@
       <ul class="note" id="shipNote"></ul>
       <!-- 編集モードのときだけ：出荷時間の文を直す（言語ごと） -->
       <div id="shipEd" style="display:none">
+        <p class="hint" id="t-shipTitleH" style="margin:0 0 4px"></p>
+        <div class="row"><input data-nk="shipT" maxlength="20" oninput="editName(this)"></div>
         <textarea id="shipTxt" rows="9" oninput="editShip(this.value)"></textarea>
         <p class="hint" id="t-shipEdH"></p>
         <button class="mini gray" onclick="resetShip()" id="t-shipReset"></button>
@@ -464,6 +471,12 @@ Object.assign(I18N.en, { roleIn:'Load', roleOut:'Unload', rolePat:'Patrol', noMa
   msH:'Roles: Load = hang material, Unload = take off finished goods, Patrol = walk around the line. Not shown outside working hours',
   pkH:'Carries from the finished goods rack to the forklift side of the pickup area and stacks. Not shown outside working hours',
   lfH:'Usually drives on empty floor. Refills material and takes a stack of 5 to the shipping lane automatically. Tap for the name' });
+
+/* ===== 名前を変える欄の言葉 ===== */
+Object.assign(I18N.ja, { roleEdT:'役割の名前（空欄＝最初の名前）', shipTitleH:'見出し（空欄＝最初の名前）' });
+Object.assign(I18N.id, { roleEdT:'Nama peran (kosong = nama awal)', shipTitleH:'Judul (kosong = nama awal)' });
+Object.assign(I18N.tl, { roleEdT:'Pangalan ng tungkulin (blangko = orihinal)', shipTitleH:'Pamagat (blangko = orihinal)' });
+Object.assign(I18N.en, { roleEdT:'Role names (empty = original)', shipTitleH:'Heading (empty = original)' });
 
 /* ===== 初期レイアウト（Excel「脱脂レイアウト」シートから作成。ここを書き換えれば初期配置を変えられる） =====
    [区分, 表示名, x, y, 幅, 高さ, 幅記号(A/B/C/D)] */
@@ -862,7 +875,17 @@ function tickLift(p, id, now, dt) {
         → 完成品置き → 集荷スタッフが集荷エリアのリフト側に山積み → 5個でリフトが出荷レーンへ ===== */
 const IN_CAP = 8, IN_LOW = 5, OUT_CAP = 6, PILE_CAP = 5, CV_GAP = 70, CV_SPEED = 15, CONV_BG = '#93c5fd';
 const CV = {in:IN_CAP, out:0, pile:0, off:0, hs:[], geo:'', layer:null, ov:{}, jobs:[], ngAt:0};
-const roleName = r => T()[{in:'roleIn', out:'roleOut'}[r] || 'rolePat'];
+// 自分たちで変えた名前（言語ごと。S.names[言語][キー]）。なければ最初の名前
+const nm = k => { const v = S.names && S.names[lang] && S.names[lang][k]; return v ? (k === 'shipT' ? '🕗 ' + v : v) : T()[k]; };
+const nmDef = k => T()[k].replace(/^🕗\s*/, '');
+function editName(inp) {
+  const k = inp.dataset.nk, v = inp.value.trim();
+  S.names = S.names || {}; S.names[lang] = S.names[lang] || {};
+  if (v) S.names[lang][k] = v; else delete S.names[lang][k];   // 空にすると最初の名前にもどる
+  save(); CV.geo = ''; $('t-shipT').textContent = nm('shipT');
+  if (k !== 'shipT') renderMsList();
+}
+const roleName = r => nm({in:'roleIn', out:'roleOut'}[r] || 'rolePat');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const cvOK = L => L && L.w >= 12 * G && L.h >= 8 * G;           // 小さすぎるラインにはコンベアを出さない
 // コンベアのレール（マスの真ん中を通る。Excelの図と同じ位置）
@@ -1145,7 +1168,8 @@ function importFile(inp) {
     const d = JSON.parse(t);
     if (!Array.isArray(d.blocks)) throw 0;           // 違うファイルは読まない（ポカヨケ）
     pushUndo(); S = {blocks:d.blocks, mascots:Array.isArray(d.mascots) ? d.mascots : S.mascots,
-                     ship: d.ship && typeof d.ship === 'object' ? d.ship : S.ship, rev:+d.rev || 0};
+                     ship: d.ship && typeof d.ship === 'object' ? d.ship : S.ship,
+                     names: d.names && typeof d.names === 'object' ? d.names : S.names, rev:+d.rev || 0};
     uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1; migrate();
     uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1;
     live.clear(); save(); renderBlocks(); renderMascots(); fit(); toast(T().loaded);
@@ -1153,7 +1177,7 @@ function importFile(inp) {
 }
 function resetAll() {
   if (!confirm(T().cReset)) return;
-  pushUndo(); uid = 1; S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV, ship:S.ship}; live.clear(); selId = null;
+  pushUndo(); uid = 1; S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV, ship:S.ship, names:S.names}; live.clear(); selId = null;
   save(); renderBlocks(); renderMascots(); fit();
 }
 
@@ -1503,6 +1527,13 @@ function renderTexts() {
   $('bXout').textContent = t.xOut; $('bXin').textContent = t.xIn;
   $('bXin').style.display = editing ? '' : 'none';
   $('shipNote').style.display = editing ? 'none' : ''; $('shipEd').style.display = editing ? '' : 'none';
+  $('roleEd').style.display = editing ? '' : 'none';
+  $('t-shipT').textContent = nm('shipT'); $('t-roleEdT').textContent = t.roleEdT; $('t-shipTitleH').textContent = t.shipTitleH;
+  document.querySelectorAll('[data-nk]').forEach(e => {
+    e.placeholder = nmDef(e.dataset.nk);
+    if (document.activeElement !== e) e.value = (S.names && S.names[lang] && S.names[lang][e.dataset.nk]) || '';
+  });
+  CV.geo = '';
   renderShip();
   renderSel();
 }
