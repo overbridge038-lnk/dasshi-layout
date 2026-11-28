@@ -159,6 +159,15 @@
   /* トースト */
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; border:2px solid #f472b6;
            padding:10px 18px; border-radius:14px; font-weight:bold; font-size:16px; display:none; z-index:100; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+  /* 作業手順メニュー（4つの工程） */
+  #tjMenu { display:none; position:fixed; z-index:60; background:#1f2937; border:3px solid #f472b6; border-radius:16px; padding:10px;
+            grid-template-columns:1fr 1fr; gap:8px; box-shadow:0 10px 30px rgba(0,0,0,.6); }
+  #tjMenu.show { display:grid; }
+  #tjMenu a { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:110px; min-height:84px;
+              padding:10px; border-radius:14px; color:#fff; font-weight:bold; font-size:16px; text-decoration:none; text-align:center;
+              box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
+  #tjMenu a b { font-size:30px; line-height:1; }
+  #tjMenu a:active { transform:translateY(2px); box-shadow:none; }
   /* スマホ（せまい画面）：ボタンを小さく。たて画面はマップが上・パネルが下（☰でパネルを消すとマップが全体に広がる）
      よこ画面はパネルを左に、少しせまくして出す */
   @media (max-height:500px) { aside { width:260px; } }
@@ -179,7 +188,7 @@
   }
   /* 印刷：レイアウト図だけを出す */
   @media print {
-    header, aside, #editBar, #toast, .ms, .cnt, .hg, .cvLayer .tag { display:none !important; }
+    header, aside, #editBar, #toast, #tjMenu, .ms, .cnt, .hg, .cvLayer .tag { display:none !important; }
     body, #view { background:#fff; overflow:visible; height:auto; }
     #stage { box-shadow:none; }
   }
@@ -195,6 +204,7 @@
   <button class="btn" id="bXin" onclick="$('impX').click()" style="display:none"></button>
   <input type="file" id="impX" accept=".xlsx" style="display:none" onchange="importXlsx(this)">
   <span class="sp"></span>
+  <button class="btn" id="bTj" onclick="toggleTj(event)"></button>
   <button class="btn" onclick="zoom(1/1.2)">－</button>
   <button class="btn" onclick="fit()" id="bFit"></button>
   <button class="btn" onclick="zoom(1.2)">＋</button>
@@ -278,6 +288,8 @@
   <div id="view"><div id="wrap"><div id="stage"></div></div></div>
 </div>
 <div id="toast"></div>
+<!-- 作業手順：工程を選ぶと tejun.html（別ファイル）で手順書を出す -->
+<div id="tjMenu"></div>
 
 <script>
 /* ============================================================
@@ -312,7 +324,7 @@ const CATS = {
 
 /* ===== 画面の言葉 ===== */
 const I18N = {
-  ja:{ title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
+  ja:{ tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
        editing:'✏️ 編集中：マス目に沿って移動／黄色い角でサイズ変更／× で削除。終わったら「編集おわり」', selT:'🎯 選んだブロック',
        dup:'📄 コピー', del:'🗑 削除', addT:'➕ ブロックを追加', addH:'色を押すと画面の真ん中に追加されます',
        toolT:'💾 保存・共有', exp:'⬇ ファイルに保存', imp:'⬆ ファイルを読込', print:'🖨 印刷', reset:'初期化',
@@ -324,7 +336,7 @@ const I18N = {
        ship:['8時 パネル出荷 → 10時に戻ってパネル素材を引いてくる。出荷後、パネル在庫をパネル出荷レーンへ移動',
              '8時 BC向け1便（出荷レーンに置いてある）','10時すぎ BC向け2便（出荷レーン）','10時 ニイテック出荷（夜勤で準備）',
              '18時 BC向け3便（一時置き場に置く。出荷レーンには1便が置いてある）','19時 ニイテック出荷（昼が準備・夜が確認）','21時 BC向け4便（1便の前に置く）'] },
-  id:{ title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
+  id:{ tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
        editing:'✏️ Mode edit: seret untuk pindah / sudut kuning untuk ubah ukuran / × untuk hapus', selT:'🎯 Blok terpilih',
        dup:'📄 Salin', del:'🗑 Hapus', addT:'➕ Tambah blok', addH:'Tekan warna untuk menambah di tengah layar',
        toolT:'💾 Simpan & bagi', exp:'⬇ Simpan file', imp:'⬆ Buka file', print:'🖨 Cetak', reset:'Reset',
@@ -336,7 +348,7 @@ const I18N = {
        ship:['08:00 Kirim panel → kembali 10:00 bawa material panel. Setelah kirim, pindahkan stok panel ke jalur kirim panel',
              '08:00 BC rit 1 (sudah di jalur kirim)','Lewat 10:00 BC rit 2 (jalur kirim)','10:00 Kirim Niytec (disiapkan shift malam)',
              '18:00 BC rit 3 (taruh di tempat sementara; rit 1 ada di jalur kirim)','19:00 Kirim Niytec (siang siapkan, malam cek)','21:00 BC rit 4 (taruh di depan rit 1)'] },
-  tl:{ title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
+  tl:{ tj:'📋 Pamamaraan sa Trabaho', tjKake:'Pagsasabit', tjKensa:'Inspeksyon', tjLift:'Forklift', tjShuka:'Pagkolekta', title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
        editing:'✏️ Edit mode: i-drag para ilipat / dilaw na sulok para palakihin / × para burahin', selT:'🎯 Napiling block',
        dup:'📄 Kopyahin', del:'🗑 Burahin', addT:'➕ Magdagdag ng block', addH:'Pindutin ang kulay para idagdag sa gitna ng screen',
        toolT:'💾 I-save at ibahagi', exp:'⬇ I-save sa file', imp:'⬆ Buksan ang file', print:'🖨 I-print', reset:'I-reset',
@@ -348,7 +360,7 @@ const I18N = {
        ship:['8:00 Padala ng panel → babalik 10:00 dala ang materyales. Pagkatapos, ilipat ang panel stock sa panel lane',
              '8:00 BC biyahe 1 (nasa shipping lane)','Lampas 10:00 BC biyahe 2 (shipping lane)','10:00 Padala sa Niytec (inihanda ng night shift)',
              '18:00 BC biyahe 3 (sa pansamantalang lagayan; nasa lane ang biyahe 1)','19:00 Padala sa Niytec (araw naghanda, gabi nag-check)','21:00 BC biyahe 4 (sa harap ng biyahe 1)'] },
-  en:{ title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
+  en:{ tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
        editing:'✏️ Editing: drag to move / yellow corner to resize / × to delete. Press "Done" when finished', selT:'🎯 Selected block',
        dup:'📄 Copy', del:'🗑 Delete', addT:'➕ Add block', addH:'Tap a color to add it in the middle of the screen',
        toolT:'💾 Save & share', exp:'⬇ Save to file', imp:'⬆ Load file', print:'🖨 Print', reset:'Reset',
@@ -1516,7 +1528,7 @@ function renderTexts() {
   $('bEdit').classList.toggle('edit-on', editing);
   ['undo','editing','selT','dup','del','addT','addH','toolT','exp','imp','print','reset','toolH','msT','msAdd','msH','lfT','lfAdd','lfH','pkT','pkAdd','pkH','lgT','tape','shipT','shipEdH','shipReset']
     .forEach(k => $('t-' + k).textContent = t[k]);
-  $('bFit').textContent = t.fit;
+  $('bFit').textContent = t.fit; $('bTj').textContent = t.tj; renderTj();
   ['pAdd','pTools'].forEach(id => $(id).style.display = editing ? '' : 'none');
   $('sCat').innerHTML = Object.entries(CATS).map(([k,c]) => `<option value="${k}">${esc(c[lang])}</option>`).join('');
   $('addChips').innerHTML = Object.entries(CATS).map(([k,c]) =>
@@ -1537,6 +1549,25 @@ function renderTexts() {
   renderShip();
   renderSel();
 }
+// ===== 作業手順：4つの工程ボタン → tejun.html#工程 =====
+const TJ_PROCS = [['kake','🪝','#16a34a'],['kensa','🔍','#2563eb'],['lift','🚜','#ea580c'],['shuka','📦','#9333ea']];
+function renderTj() {
+  const t = T();
+  $('tjMenu').innerHTML = TJ_PROCS.map(([k,ic,bg]) =>
+    `<a href="tejun.html#${k}" style="background:${bg}"><b>${ic}</b>${esc(t['tj' + k[0].toUpperCase() + k.slice(1)])}</a>`).join('');
+}
+function toggleTj(ev) {
+  ev.stopPropagation();
+  const m = $('tjMenu');
+  if (m.classList.toggle('show')) {
+    const r = $('bTj').getBoundingClientRect();
+    m.style.top = (r.bottom + 6) + 'px';
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  }
+}
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#tjMenu') && !e.target.closest('#bTj')) $('tjMenu').classList.remove('show');
+});
 function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} renderTexts(); renderMsList(); }
 
 /* ===== 起動 ===== */

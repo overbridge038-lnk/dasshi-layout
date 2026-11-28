@@ -1,0 +1,117 @@
+/**
+ * 脱脂 作業手順書 — GAS（Google Apps Script）側のしくみ
+ *
+ * ・手順書は、このスクリプトを入れた Google スプレッドシートの「手順」シートに書きます。
+ * ・写真は Google Drive に置き、「写真」列にファイルのリンク（またはID）を書きます。
+ * ・パスワードは、このファイルには書きません。
+ *   エディタの「プロジェクトの設定」→「スクリプト プロパティ」に PASSWORD を入れます。
+ * ・tejun.html からパスワードが送られてきたときだけ、手順書を返します。
+ *
+ * このファイルは Public のリポジトリに置くので、パスワード・手順の中身・URL は書かないでください。
+ */
+
+const SHEET = '手順';
+const LANGS = ['ja', 'id', 'tl', 'en'];
+const PROCS = { '掛け': 'kake', '検査': 'kensa', 'リフト': 'lift', '集荷': 'shuka',
+                kake: 'kake', kensa: 'kensa', lift: 'lift', shuka: 'shuka' };
+const HEAD = ['工程', '手順書', '順',
+              '手順(日本語)', '手順(Indonesia)', '手順(Tagalog)', '手順(English)',
+              '急所(日本語)', '急所(Indonesia)', '急所(Tagalog)', '急所(English)', '写真'];
+const MAX_PHOTO = 8 * 1024 * 1024;   // これより大きい写真は送らない（知らせる）
+const LOCK_FAILS = 20;               // 10分で20回まちがえたら、10分止める（総当たりのポカヨケ）
+
+function doGet() {
+  // ブラウザで URL を開いたときの確認用（手順書は返さない）
+  return out({ ok: false, err: 'post' });
+}
+
+function doPost(e) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('fails') || 0);
+  if (fails >= LOCK_FAILS) return out({ ok: false, err: 'locked' });
+
+  let req = {};
+  try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, err: 'bad' }); }
+
+  const pw = PropertiesService.getScriptProperties().getProperty('PASSWORD');
+  if (!pw) return out({ ok: false, err: 'nopw' });
+  if (String(req.pw || '') !== pw) {
+    cache.put('fails', String(fails + 1), 600);
+    Utilities.sleep(1500);
+    return out({ ok: false, err: 'pw' });
+  }
+  cache.remove('fails');
+  return out(readDocs());
+}
+
+function out(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** 「手順」シートを読み、手順書の一覧にします。おかしな行は飛ばして warn で知らせます（自働化）。 */
+function readDocs() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET);
+  if (!sh) return { ok: false, err: 'nosheet' };
+  const rows = sh.getDataRange().getValues();
+  const docs = {}, order = [], photos = {}, warn = [];
+
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r];
+    const cell = c => String.fromCharCode(65 + c) + (r + 1);   // 例 A12（列は L まで）
+    if (row.slice(0, 12).every(v => String(v).trim() === '')) continue;
+    const proc = PROCS[String(row[0]).trim()];
+    if (!proc) { warn.push(cell(0) + ' 工程「' + row[0] + '」'); continue; }
+    const key = String(row[1]).trim() || '-';
+    const id = proc + '/' + key;
+    if (!docs[id]) { docs[id] = { proc: proc, key: key, title: {}, steps: [] }; order.push(id); }
+    const no = Number(row[2]);
+    const txt = i => { const o = {}; LANGS.forEach((l, j) => { const v = String(row[i + j]).trim(); if (v) o[l] = v; }); return o; };
+
+    if (row[2] !== '' && no === 0) { docs[id].title = txt(3); continue; }   // 順＝0 の行は手順書の名前
+    const ph = [];
+    String(row[11]).split(/[\s,、]+/).filter(Boolean).forEach(s => {
+      const m = s.match(/[-\w]{25,}/);
+      if (!m) { warn.push(cell(11) + ' 写真'); return; }
+      if (!(m[0] in photos)) photos[m[0]] = photo(m[0], cell(11), warn);
+      if (photos[m[0]]) ph.push(m[0]);
+    });
+    docs[id].steps.push({ no: isNaN(no) ? 999 : no, text: txt(3), point: txt(7), photos: ph });
+  }
+  order.forEach(id => docs[id].steps.sort((a, b) => a.no - b.no));
+  Object.keys(photos).forEach(k => { if (!photos[k]) delete photos[k]; });
+  return { ok: true, at: new Date().toISOString(), docs: order.map(id => docs[id]), photos: photos, warn: warn };
+}
+
+/** Drive の写真を data URL にします。読めないときは null（warn に番地を入れる）。 */
+function photo(fid, at, warn) {
+  try {
+    let blob = DriveApp.getFileById(fid).getBlob();
+    if (!/^image\/(jpeg|png|gif|webp)$/.test(blob.getContentType())) blob = blob.getAs('image/jpeg');
+    const b = blob.getBytes();
+    if (b.length > MAX_PHOTO) { warn.push(at + ' 写真が大きすぎます'); return null; }
+    return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(b);
+  } catch (x) {
+    warn.push(at + ' 写真が読めません');
+    return null;
+  }
+}
+
+/** はじめに1回だけ実行：「手順」シートを作り、見出しとサンプルを入れます。 */
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET);
+  if (sh) { SpreadsheetApp.getUi().alert('「' + SHEET + '」シートはもうあります。'); return; }
+  sh = ss.insertSheet(SHEET);
+  sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#fde68a');
+  sh.setFrozenRows(1);
+  sh.getRange(2, 1, 3, HEAD.length).setValues([
+    ['掛け', '標準', 0, '掛け（サンプル）', 'Gantung (contoh)', 'Pagsasabit (halimbawa)', 'Hanging (sample)', '', '', '', '', ''],
+    ['掛け', '標準', 1, 'ここに1つ目の手順を書きます', 'Tulis langkah pertama di sini', 'Isulat dito ang unang hakbang', 'Write the first step here',
+     'ここに急所を書きます', 'Tulis poin penting di sini', 'Isulat dito ang mahalagang punto', 'Write the key point here', ''],
+    ['掛け', '標準', 2, 'ここに2つ目の手順を書きます', 'Tulis langkah kedua di sini', 'Isulat dito ang ikalawang hakbang', 'Write the second step here', '', '', '', '', '']
+  ]);
+  const proc = SpreadsheetApp.newDataValidation().requireValueInList(['掛け', '検査', 'リフト', '集荷'], true).build();
+  sh.getRange(2, 1, 500, 1).setDataValidation(proc);
+  sh.setColumnWidths(4, 8, 220);
+  sh.getRange(1, 1, 503, HEAD.length).setWrap(true).setVerticalAlignment('top');
+}
