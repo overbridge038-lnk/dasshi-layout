@@ -176,6 +176,7 @@
   #tjMenu { display:none; position:fixed; z-index:60; background:#1f2937; border:3px solid #f472b6; border-radius:16px; padding:10px;
             grid-template-columns:1fr 1fr; gap:8px; box-shadow:0 10px 30px rgba(0,0,0,.6); }
   #tjMenu.show { display:grid; }
+  #tjMenu a:first-child { grid-column:1 / -1; min-height:64px; flex-direction:row; gap:10px; }   /* 設備は朝いちばんなので、上に横長で */
   #tjMenu a { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:110px; min-height:84px;
               padding:10px; border-radius:14px; color:#fff; font-weight:bold; font-size:16px; text-decoration:none; text-align:center;
               box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
@@ -184,6 +185,12 @@
   /* スマホ（せまい画面）：ボタンを小さく。たて画面はマップが上・パネルが下（☰でパネルを消すとマップが全体に広がる）
      よこ画面はパネルを左に、少しせまくして出す */
   @media (max-height:500px) { aside { width:260px; } }
+  /* 画面が少しせまいとき：タイトルは1行目、ボタンは2行目にそろえる（ボタンが1〜2個だけ次の行に送られないように） */
+  @media (min-width:761px) and (max-width:1240px) {
+    header h1 { flex-basis:100%; }
+    header .btn { padding:8px 11px; font-size:14px; }
+  }
+  @media (min-width:761px) and (max-width:880px) { header .btn { padding:7px 8px; font-size:13px; } }
   @media (max-width:760px) {
     header { padding:5px 6px; gap:4px; }
     header h1 { font-size:14px; margin-right:0; }
@@ -224,7 +231,7 @@
   <select class="btn" id="lang" onchange="setLang(this.value)">
     <option value="ja">🇯🇵 日本語</option>
     <option value="id">🇮🇩 Indonesia</option>
-    <option value="tl">🇵🇭 Tagalog</option>
+    <option value="ne">🇳🇵 नेपाली</option>
     <option value="en">🇺🇸 English</option>
   </select>
 </header>
@@ -314,30 +321,30 @@
 
 /* ===== 色分け（Excelの凡例と同じ色） ===== */
 const CATS = {
-  material:{bg:'#92d050', fg:'#14532d', ja:'素材', id:'Material', tl:'Materyales', en:'Material'},
-  empty:   {bg:'#00b0f0', fg:'#082f49', ja:'空箱', id:'Kotak kosong', tl:'Walang lamang kahon', en:'Empty box'},
-  shipFin: {bg:'#ffff00', fg:'#422006', ja:'完成品出荷', id:'Kirim barang jadi', tl:'Padala ng tapos na produkto', en:'Finished goods shipping'},
-  stockFin:{bg:'#d9d9d9', fg:'#1f2937', ja:'完成品在庫', id:'Stok barang jadi', tl:'Stock ng tapos na produkto', en:'Finished goods stock'},
-  charger: {bg:'#ffc000', fg:'#422006', ja:'リフト充電器', id:'Pengisi daya forklift', tl:'Charger ng forklift', en:'Forklift charger'},
-  aisle:   {bg:'#14532d', fg:'#fff',    ja:'歩行帯', id:'Jalur pejalan kaki', tl:'Daanan ng tao', en:'Walkway'},
-  shipArea:{bg:'#7030a0', fg:'#fff',    ja:'集荷エリア', id:'Area pengumpulan', tl:'Lugar ng pagkolekta', en:'Pickup area'},
-  daiko:   {bg:'#002060', fg:'#fff',    ja:'大幸ゾーン', id:'Zona Daiko', tl:'Zona ng Daiko', en:'Daiko zone'},
-  aoi:     {bg:'#fac090', fg:'#431407', ja:'あおいゾーン（パレット物）', id:'Zona Aoi (palet)', tl:'Zona ng Aoi (pallet)', en:'Aoi zone (pallet)'},
-  obara:   {bg:'#b1a0c7', fg:'#2e1065', ja:'小原小物素材エリアその他', id:'Area material kecil Obara', tl:'Maliit na materyales ng Obara', en:'Obara small parts area'},
-  daisha:  {bg:'#31869b', fg:'#fff',    ja:'代車管理の在庫', id:'Stok troli pengganti', tl:'Stock ng kapalit na cart', en:'Spare cart stock'},
-  hasu:    {bg:'#da9694', fg:'#450a0a', ja:'端数', id:'Sisa (pecahan)', tl:'Sobra / tira', en:'Odd lot'},
-  temp:    {bg:'#fde9d9', fg:'#431407', ja:'出荷一時置き', id:'Tempat sementara kirim', tl:'Pansamantalang lagayan', en:'Shipping temp area'},
-  inBuf:   {bg:'#ccff99', fg:'#14532d', ja:'投入バッファ', id:'Buffer input', tl:'Buffer ng input', en:'Input buffer'},
-  outBuf:  {bg:'#ffd966', fg:'#422006', ja:'完成品置き', id:'Tempat barang jadi', tl:'Lagayan ng tapos na produkto', en:'Finished goods rack'},
-  line:    {bg:'#1f4e79', fg:'#fff',    ja:'脱脂ライン', id:'Lini degreasing', tl:'Linya ng degreasing', en:'Degreasing line'},
-  pillar:  {bg:'#000000', fg:'#fff',    ja:'柱', id:'Tiang', tl:'Haligi', en:'Pillar'},
-  wall:    {bg:'#808080', fg:'#fff',    ja:'壁', id:'Dinding', tl:'Pader', en:'Wall'},
-  other:   {bg:'#ffffff', fg:'#111827', ja:'その他', id:'Lainnya', tl:'Iba pa', en:'Other'}
+  material:{bg:'#92d050', fg:'#14532d', ja:'素材', id:'Material', ne:"कच्चा सामान", en:'Material'},
+  empty:   {bg:'#00b0f0', fg:'#082f49', ja:'空箱', id:'Kotak kosong', ne:"खाली बाकस", en:'Empty box'},
+  shipFin: {bg:'#ffff00', fg:'#422006', ja:'完成品出荷', id:'Kirim barang jadi', ne:"तयार सामान ढुवानी", en:'Finished goods shipping'},
+  stockFin:{bg:'#d9d9d9', fg:'#1f2937', ja:'完成品在庫', id:'Stok barang jadi', ne:"तयार सामान स्टक", en:'Finished goods stock'},
+  charger: {bg:'#ffc000', fg:'#422006', ja:'リフト充電器', id:'Pengisi daya forklift', ne:"फोर्कलिफ्ट चार्जर", en:'Forklift charger'},
+  aisle:   {bg:'#14532d', fg:'#fff',    ja:'歩行帯', id:'Jalur pejalan kaki', ne:"पैदल बाटो", en:'Walkway'},
+  shipArea:{bg:'#7030a0', fg:'#fff',    ja:'集荷エリア', id:'Area pengumpulan', ne:"सङ्कलन क्षेत्र", en:'Pickup area'},
+  daiko:   {bg:'#002060', fg:'#fff',    ja:'大幸ゾーン', id:'Zona Daiko', ne:"दाइको क्षेत्र", en:'Daiko zone'},
+  aoi:     {bg:'#fac090', fg:'#431407', ja:'あおいゾーン（パレット物）', id:'Zona Aoi (palet)', ne:"आओइ क्षेत्र (प्यालेट)", en:'Aoi zone (pallet)'},
+  obara:   {bg:'#b1a0c7', fg:'#2e1065', ja:'小原小物素材エリアその他', id:'Area material kecil Obara', ne:"ओबारा साना कच्चा सामान क्षेत्र", en:'Obara small parts area'},
+  daisha:  {bg:'#31869b', fg:'#fff',    ja:'代車管理の在庫', id:'Stok troli pengganti', ne:"वैकल्पिक ट्रली स्टक", en:'Spare cart stock'},
+  hasu:    {bg:'#da9694', fg:'#450a0a', ja:'端数', id:'Sisa (pecahan)', ne:"बाँकी (टुक्रा)", en:'Odd lot'},
+  temp:    {bg:'#fde9d9', fg:'#431407', ja:'出荷一時置き', id:'Tempat sementara kirim', ne:"ढुवानी अस्थायी ठाउँ", en:'Shipping temp area'},
+  inBuf:   {bg:'#ccff99', fg:'#14532d', ja:'投入バッファ', id:'Buffer input', ne:"इनपुट बफर", en:'Input buffer'},
+  outBuf:  {bg:'#ffd966', fg:'#422006', ja:'完成品置き', id:'Tempat barang jadi', ne:"तयार सामान राख्ने ठाउँ", en:'Finished goods rack'},
+  line:    {bg:'#1f4e79', fg:'#fff',    ja:'脱脂ライン', id:'Lini degreasing', ne:"डिग्रिजिङ लाइन", en:'Degreasing line'},
+  pillar:  {bg:'#000000', fg:'#fff',    ja:'柱', id:'Tiang', ne:"खम्बा", en:'Pillar'},
+  wall:    {bg:'#808080', fg:'#fff',    ja:'壁', id:'Dinding', ne:"भित्ता", en:'Wall'},
+  other:   {bg:'#ffffff', fg:'#111827', ja:'その他', id:'Lainnya', ne:"अन्य", en:'Other'}
 };
 
 /* ===== 画面の言葉 ===== */
 const I18N = {
-  ja:{ dutyIn:'👋 出勤：{n}', dutyOut:'🙇 おつかれさま：{n}', nameSep:'・', tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
+  ja:{ tjSetsubi:'設備', dutyIn:'👋 出勤：{n}', dutyOut:'🙇 おつかれさま：{n}', nameSep:'・', tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
        editing:'✏️ 編集中：マス目に沿って移動／黄色い角でサイズ変更／× で削除。終わったら「編集おわり」', selT:'🎯 選んだブロック',
        dup:'📄 コピー', del:'🗑 削除', addT:'➕ ブロックを追加', addH:'色を押すと画面の真ん中に追加されます',
        toolT:'💾 保存・共有', exp:'⬇ ファイルに保存', imp:'⬆ ファイルを読込', print:'🖨 印刷', reset:'初期化',
@@ -349,7 +356,7 @@ const I18N = {
        ship:['8時 パネル出荷 → 10時に戻ってパネル素材を引いてくる。出荷後、パネル在庫をパネル出荷レーンへ移動',
              '8時 BC向け1便（出荷レーンに置いてある）','10時すぎ BC向け2便（出荷レーン）','10時 ニイテック出荷（夜勤で準備）',
              '18時 BC向け3便（一時置き場に置く。出荷レーンには1便が置いてある）','19時 ニイテック出荷（昼が準備・夜が確認）','21時 BC向け4便（1便の前に置く）'] },
-  id:{ dutyIn:'👋 Mulai kerja: {n}', dutyOut:'🙇 Terima kasih, selesai kerja: {n}', nameSep:', ', tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
+  id:{ tjSetsubi:'Peralatan', dutyIn:'👋 Mulai kerja: {n}', dutyOut:'🙇 Terima kasih, selesai kerja: {n}', nameSep:', ', tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
        editing:'✏️ Mode edit: seret untuk pindah / sudut kuning untuk ubah ukuran / × untuk hapus', selT:'🎯 Blok terpilih',
        dup:'📄 Salin', del:'🗑 Hapus', addT:'➕ Tambah blok', addH:'Tekan warna untuk menambah di tengah layar',
        toolT:'💾 Simpan & bagi', exp:'⬇ Simpan file', imp:'⬆ Buka file', print:'🖨 Cetak', reset:'Reset',
@@ -361,19 +368,87 @@ const I18N = {
        ship:['08:00 Kirim panel → kembali 10:00 bawa material panel. Setelah kirim, pindahkan stok panel ke jalur kirim panel',
              '08:00 BC rit 1 (sudah di jalur kirim)','Lewat 10:00 BC rit 2 (jalur kirim)','10:00 Kirim Niytec (disiapkan shift malam)',
              '18:00 BC rit 3 (taruh di tempat sementara; rit 1 ada di jalur kirim)','19:00 Kirim Niytec (siang siapkan, malam cek)','21:00 BC rit 4 (taruh di depan rit 1)'] },
-  tl:{ dutyIn:'👋 Pasok na: {n}', dutyOut:'🙇 Salamat sa trabaho: {n}', nameSep:', ', tj:'📋 Pamamaraan sa Trabaho', tjKake:'Pagsasabit', tjKensa:'Inspeksyon', tjLift:'Forklift', tjShuka:'Pagkolekta', title:'Mapa ng Layout ng Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Magdagdag ng forklift', lfH:'Sahig na walang kargamento = daanan ng forklift. I-tap para sa pangalan', liftArea:'Daanan ng forklift (bakanteng sahig)', cells:'kahon', newLift:'Forklift',  edit:'✏️ I-edit', editOn:'✅ Tapos na', undo:'Ibalik', fit:'Lahat',
-       editing:'✏️ Edit mode: i-drag para ilipat / dilaw na sulok para palakihin / × para burahin', selT:'🎯 Napiling block',
-       dup:'📄 Kopyahin', del:'🗑 Burahin', addT:'➕ Magdagdag ng block', addH:'Pindutin ang kulay para idagdag sa gitna ng screen',
-       toolT:'💾 I-save at ibahagi', exp:'⬇ I-save sa file', imp:'⬆ Buksan ang file', print:'🖨 I-print', reset:'I-reset',
-       toolH:'Para sa ibang tablet: "I-save sa file" tapos "Buksan ang file" doon',
-       msT:'👷 Staff ng linya', msAdd:'➕ Magdagdag ng staff ng linya', msH:'Nagtatrabaho sa degreasing line. Wala sa mapa sa labas ng oras ng trabaho. I-tap para sa pangalan',
-       lgT:'🎨 Kahulugan ng kulay', tape:'*Sinusukat mula labas hanggang labas ng tape (5 cm)', shipT:'🕗 Oras ng padala', newBlk:'Bagong lagayan', newMs:'Bago',
-       cDel:'Burahin ang block na ito?', cReset:'Ibalik sa simula ang layout at maskot?',
-       saved:'Na-save', loaded:'Nabuksan', bad:'Hindi mabasa ang file', noLine:'Walang degreasing line block, nagpapahinga ang staff ng linya',
-       ship:['8:00 Padala ng panel → babalik 10:00 dala ang materyales. Pagkatapos, ilipat ang panel stock sa panel lane',
-             '8:00 BC biyahe 1 (nasa shipping lane)','Lampas 10:00 BC biyahe 2 (shipping lane)','10:00 Padala sa Niytec (inihanda ng night shift)',
-             '18:00 BC biyahe 3 (sa pansamantalang lagayan; nasa lane ang biyahe 1)','19:00 Padala sa Niytec (araw naghanda, gabi nag-check)','21:00 BC biyahe 4 (sa harap ng biyahe 1)'] },
-  en:{ dutyIn:'👋 Clocked in: {n}', dutyOut:'🙇 Good work today: {n}', nameSep:', ', tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
+  ne:{ dutyIn:"👋 काम सुरु: {n}",
+       dutyOut:"🙇 धन्यवाद, काम सकियो: {n}",
+       nameSep:", ",
+       tj:"📋 कार्य विधि",
+       tjSetsubi:"उपकरण",
+       tjKake:"झुण्ड्याउने",
+       tjKensa:"निरीक्षण",
+       tjLift:"फोर्कलिफ्ट",
+       tjShuka:"सङ्कलन",
+       title:"डिग्रिजिङ लेआउट नक्सा",
+       lfT:"🚜 फोर्कलिफ्ट",
+       lfAdd:"➕ फोर्कलिफ्ट थप्नुहोस्",
+       lfH:"सामान्यतया खाली भुइँमा चल्छ। कच्चा सामान घटेमा वा थाक ५ पुगेमा आफैं बोक्छ। नाम हेर्न ट्याप गर्नुहोस्",
+       liftArea:"फोर्कलिफ्ट चल्ने क्षेत्र (खाली भुइँ)",
+       cells:"कोठा",
+       newLift:"फोर्कलिफ्ट",
+       edit:"✏️ सम्पादन",
+       editOn:"✅ सम्पादन सकियो",
+       undo:"फिर्ता",
+       fit:"पूरै",
+       editing:"✏️ सम्पादन हुँदैछ: कोठा अनुसार सार्नुहोस् / पहेँलो कुनाले आकार बदल्नुहोस् / × ले मेटाउनुहोस्। सकिएपछि \"सम्पादन सकियो\"",
+       selT:"🎯 छानिएको ब्लक",
+       dup:"📄 प्रतिलिपि",
+       del:"🗑 मेटाउनुहोस्",
+       addT:"➕ ब्लक थप्नुहोस्",
+       addH:"रङ थिच्दा स्क्रिनको बीचमा थपिन्छ",
+       toolT:"💾 सुरक्षित र साझा",
+       exp:"⬇ फाइलमा सुरक्षित",
+       imp:"⬆ फाइल खोल्नुहोस्",
+       print:"🖨 प्रिन्ट",
+       reset:"सुरुमा फर्काउनुहोस्",
+       toolH:"अर्को ट्याब्लेटमा उही लेआउट राख्न: \"फाइलमा सुरक्षित\" → त्यहाँ \"फाइल खोल्नुहोस्\"",
+       msT:"👷 लाइन कर्मचारी",
+       msAdd:"➕ लाइन कर्मचारी थप्नुहोस्",
+       msH:"भूमिका: इनपुट = कच्चा सामान ह्याङ्गरमा झुण्ड्याउने, निकाल्ने = तयार सामान झार्ने, गस्ती = लाइन हेर्ने। काम समयबाहिर नक्सामा देखिँदैन",
+       lgT:"🎨 रङको अर्थ",
+       tape:"※ टेपको बाहिरबाट बाहिरसम्म नापिएको (टेप चौडाइ ५ सेमी)",
+       shipT:"🕗 ढुवानी समय",
+       newBlk:"नयाँ राख्ने ठाउँ",
+       newMs:"नयाँ",
+       cDel:"यो ब्लक मेटाउने?",
+       cReset:"लेआउट र पात्रलाई सुरुको अवस्थामा फर्काउने?",
+       saved:"सुरक्षित भयो",
+       loaded:"खोलियो",
+       bad:"फाइल पढ्न सकिएन",
+       noLine:"\"डिग्रिजिङ लाइन\" ब्लक नभएकाले लाइन कर्मचारी विश्राममा छन्",
+       ship:["8:00 प्यानल ढुवानी → 10:00 मा फर्केर प्यानलको कच्चा सामान ल्याउने। ढुवानीपछि प्यानल स्टक प्यानल ढुवानी लेनमा सार्ने", "8:00 BC तर्फ पहिलो ट्रिप (ढुवानी लेनमा राखिएको)", "10:00 पछि BC तर्फ दोस्रो ट्रिप (ढुवानी लेन)", "10:00 निइटेक ढुवानी (रात्रि पालीले तयार गरेको)", "18:00 BC तर्फ तेस्रो ट्रिप (अस्थायी ठाउँमा राख्ने। ढुवानी लेनमा पहिलो ट्रिप छ)", "19:00 निइटेक ढुवानी (दिउँसो तयारी, राति जाँच)", "21:00 BC तर्फ चौथो ट्रिप (पहिलो ट्रिपको अगाडि राख्ने)"],
+       xOut:"📊 Excel निर्यात",
+       xIn:"📥 Excel आयात",
+       xSaved:"Excel मा निर्यात भयो",
+       xLoaded:"Excel बाट आयात भयो",
+       cXlsx:"Excel का {n} ब्लकले अहिलेको पूरै लेआउट बदलिन्छ।\nठीक छ? (\"↩ फिर्ता\" ले फर्काउन सकिन्छ)",
+       xErr:"Excel मा गल्ती भएकाले आयात रोकियो।\nसच्याएर फेरि आयात गर्नुहोस्।",
+       xErrColor:"{r}: यो रङ वर्गमा छैन (वर्ग सूचीको रङ प्रयोग गर्नुहोस्)",
+       xEmpty:"Excel मा राख्ने ठाउँ छैन",
+       xNotPic:"यो लेआउट नक्साको Excel होइन (रङ लगाएको सेल छैन)",
+       xOld:"यो Excel यो ट्याब्लेटमा पढ्न सकिँदैन (ब्राउजर अपडेट गर्नुहोस्)",
+       colCat:"वर्ग",
+       sh1:"लेआउट नक्सा",
+       sh2:"वर्ग सूची",
+       colLang:"भाषा अनुसार नाम",
+       xNote:["1 कोठा = 1 सेल। माथि बायाँको सेल (A1) = स्क्रिनको माथि बायाँ।", "राख्ने ठाउँका लागि सेल मर्ज गरी रङ लगाउनुहोस् र नाम लेख्नुहोस्। एउटा मर्ज = एउटा राख्ने ठाउँ।", "रङले वर्ग छुट्याउँछ। यो सिटको बायाँ स्तम्भको सेल प्रतिलिपि गरेर रङ लगाउनुहोस्।", "चौडाइ चिन्ह नामको पछाडि 【A】【B】【C】【D】 लेख्नुहोस्।", "मेटाउन मर्ज हटाएर \"Clear All\" गर्नुहोस्। रङ नभएको सेल = भुइँ (फोर्कलिफ्ट क्षेत्र)।", "पात्र र ढुवानी समय Excel मा पर्दैनन्। \"फाइलमा सुरक्षित\" प्रयोग गर्नुहोस्।"],
+       shipEdH:"एक लाइनमा एउटा लेख्नुहोस्। यो भाषाको पाठ मात्र बदलिन्छ",
+       shipReset:"↺ सुरुको पाठमा फर्काउनुहोस्",
+       cShip:"ढुवानी समयको पाठ (यो भाषा) सुरुमा फर्काउने?",
+       pkT:"📦 सङ्कलन कर्मचारी",
+       pkAdd:"➕ सङ्कलन कर्मचारी थप्नुहोस्",
+       newPk:"सङ्कलन",
+       pkH:"तयार सामान राख्ने ठाउँबाट सङ्कलन क्षेत्रको फोर्कलिफ्ट तर्फ लगेर थाक लगाउँछ। काम समयबाहिर नक्सामा देखिँदैन",
+       noPick:"\"सङ्कलन क्षेत्र\" ब्लक नभएकाले सङ्कलन कर्मचारी विश्राममा छन्",
+       roleIn:"इनपुट",
+       roleOut:"निकाल्ने",
+       rolePat:"गस्ती",
+       noMat:"कच्चा सामान छैन",
+       full:"भरियो",
+       waitLift:"फोर्कलिफ्ट पर्खँदै",
+       wash:"डिग्रिजिङ",
+       liftNG:"फोर्कलिफ्ट जान सक्दैन (बाटो बन्द छ)",
+       roleEdT:"भूमिकाको नाम (खाली = सुरुको नाम)",
+       shipTitleH:"शीर्षक (खाली = सुरुको नाम)" },
+  en:{ tjSetsubi:'Equipment', dutyIn:'👋 Clocked in: {n}', dutyOut:'🙇 Good work today: {n}', nameSep:', ', tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
        editing:'✏️ Editing: drag to move / yellow corner to resize / × to delete. Press "Done" when finished', selT:'🎯 Selected block',
        dup:'📄 Copy', del:'🗑 Delete', addT:'➕ Add block', addH:'Tap a color to add it in the middle of the screen',
        toolT:'💾 Save & share', exp:'⬇ Save to file', imp:'⬆ Load file', print:'🖨 Print', reset:'Reset',
@@ -424,24 +499,6 @@ Object.assign(I18N.id, {
   shipEdH:'Satu baris satu catatan. Hanya bahasa ini yang berubah', shipReset:'↺ Kembali ke teks awal',
   cShip:'Kembalikan jam pengiriman (bahasa ini) ke teks awal?'
 });
-Object.assign(I18N.tl, {
-  xOut:'📊 I-export sa Excel', xIn:'📥 Mag-import ng Excel', xSaved:'Na-export sa Excel', xLoaded:'Nabuksan ang Excel',
-  cXlsx:'Papalitan ang buong layout ng {n} block mula sa Excel.\nItuloy? (Maibabalik gamit ang "↩ Ibalik")',
-  xErr:'May mali sa Excel, itinigil ang import.\nAyusin at i-import ulit.',
-  xErrColor:'{r}: walang uri na may ganitong kulay (gamitin ang kulay sa listahan ng uri)', xEmpty:'Walang lagayan sa Excel',
-  xNotPic:'Hindi ito Excel ng mapa ng layout (walang may kulay na cell)',
-  xOld:'Hindi mabasa ang Excel na ito sa tablet na ito (i-update ang browser)',
-  colCat:'Uri',
-  sh1:'Mapa ng layout', sh2:'Listahan ng uri', colLang:'Pangalan sa bawat wika',
-  xNote:['1 kahon = 1 cell. Ang kaliwang itaas na cell (A1) = kaliwang itaas ng screen.',
-         'Para sa lagayan: i-merge ang mga cell, kulayan, isulat ang pangalan. Isang merge = isang lagayan.',
-         'Ang kulay ang nagsasabi ng uri. Kopyahin ang cell sa kaliwang column ng sheet na ito.',
-         'Isulat ang code ng lapad sa likod ng pangalan: 【A】【B】【C】【D】.',
-         'Para burahin: i-unmerge at "Clear All". Ang cell na walang kulay = sahig (daanan ng forklift).',
-         'Hindi kasama ang maskot at oras ng padala. Gamitin ang "I-save sa file".'],
-  shipEdH:'Isang tala bawat linya. Ang wikang ito lang ang nagbabago', shipReset:'↺ Ibalik sa unang teksto',
-  cShip:'Ibalik sa unang teksto ang oras ng padala (wikang ito)?'
-});
 Object.assign(I18N.en, {
   xOut:'📊 Export Excel', xIn:'📥 Import Excel', xSaved:'Exported to Excel', xLoaded:'Imported from Excel',
   cXlsx:'Replace the whole layout with {n} blocks from Excel?\n(You can undo with "↩ Undo")',
@@ -468,9 +525,6 @@ Object.assign(I18N.ja, { pkT:'📦 集荷スタッフ', pkAdd:'➕ 集荷スタ�
 Object.assign(I18N.id, { pkT:'📦 Staf pengumpulan', pkAdd:'➕ Tambah staf pengumpulan', newPk:'Kumpul',
   pkH:'Bekerja di area pengumpulan. Di luar jam kerja tidak tampil di peta. Ketuk untuk nama',
   noPick:'Tidak ada blok area pengumpulan, staf pengumpulan sedang istirahat' });
-Object.assign(I18N.tl, { pkT:'📦 Staff ng pagkolekta', pkAdd:'➕ Magdagdag ng staff ng pagkolekta', newPk:'Kolekta',
-  pkH:'Nagtatrabaho sa lugar ng pagkolekta. Wala sa mapa sa labas ng oras ng trabaho. I-tap para sa pangalan',
-  noPick:'Walang block ng lugar ng pagkolekta, nagpapahinga ang staff ng pagkolekta' });
 Object.assign(I18N.en, { pkT:'📦 Pickup staff', pkAdd:'➕ Add pickup staff', newPk:'Pickup',
   pkH:'Works in the pickup area. Not shown on the map outside working hours. Tap for the name',
   noPick:'No pickup area block, pickup staff are resting' });
@@ -486,11 +540,6 @@ Object.assign(I18N.id, { roleIn:'Input', roleOut:'Ambil', rolePat:'Patroli', noM
   msH:'Peran: Input = gantung material, Ambil = turunkan barang jadi, Patroli = keliling lini. Di luar jam kerja tidak tampil',
   pkH:'Bawa dari tempat barang jadi ke sisi forklift area pengumpulan lalu tumpuk. Di luar jam kerja tidak tampil',
   lfH:'Biasanya jalan di lantai kosong. Saat material sedikit atau tumpukan 5, otomatis mengangkut. Ketuk untuk nama' });
-Object.assign(I18N.tl, { roleIn:'Input', roleOut:'Kuha', rolePat:'Ronda', noMat:'Walang materyales', full:'Puno', waitLift:'Hinihintay ang forklift', wash:'Degreasing',
-  liftNG:'Hindi makadaan ang forklift (sarado ang daan)',
-  msH:'Tungkulin: Input = isabit ang materyales, Kuha = ibaba ang tapos na produkto, Ronda = libutin ang linya. Wala sa mapa sa labas ng oras',
-  pkH:'Dalhin mula sa lagayan ng tapos na produkto papunta sa gilid ng forklift at isalansan. Wala sa mapa sa labas ng oras',
-  lfH:'Karaniwang tumatakbo sa bakanteng sahig. Kapag kaunti na ang materyales o 5 na ang salansan, kusang magdadala. I-tap para sa pangalan' });
 Object.assign(I18N.en, { roleIn:'Load', roleOut:'Unload', rolePat:'Patrol', noMat:'No material', full:'Full', waitLift:'Waiting for forklift', wash:'Degreasing',
   liftNG:'The forklift cannot get there (path blocked)',
   msH:'Roles: Load = hang material, Unload = take off finished goods, Patrol = walk around the line. Not shown outside working hours',
@@ -500,7 +549,6 @@ Object.assign(I18N.en, { roleIn:'Load', roleOut:'Unload', rolePat:'Patrol', noMa
 /* ===== 名前を変える欄の言葉 ===== */
 Object.assign(I18N.ja, { roleEdT:'役割の名前（空欄＝最初の名前）', shipTitleH:'見出し（空欄＝最初の名前）' });
 Object.assign(I18N.id, { roleEdT:'Nama peran (kosong = nama awal)', shipTitleH:'Judul (kosong = nama awal)' });
-Object.assign(I18N.tl, { roleEdT:'Pangalan ng tungkulin (blangko = orihinal)', shipTitleH:'Pamagat (blangko = orihinal)' });
 Object.assign(I18N.en, { roleEdT:'Role names (empty = original)', shipTitleH:'Heading (empty = original)' });
 
 /* ===== 初期レイアウト（Excel「脱脂レイアウト」シートから作成。ここを書き換えれば初期配置を変えられる） =====
@@ -1494,7 +1542,7 @@ function exportXlsx() {
     (merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '') +
     '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
   const rows2 = [[H(t.colCat), H(t.colLang), H(''), H(''), H('')],
-    ...keys.map(k => [{v:CATS[k][lang], s:cs(k)}, CATS[k].ja, CATS[k].id, CATS[k].tl, CATS[k].en]),
+    ...keys.map(k => [{v:CATS[k][lang], s:cs(k)}, CATS[k].ja, CATS[k].id, CATS[k].ne, CATS[k].en]),
     [], ...t.xNote.map(n => [n])];
   const sh2 = t.sh2.replace(/[\[\]:*?\/\\]/g, '').slice(0, 31) || 'list';
   const NS = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -1633,7 +1681,7 @@ function renderTexts() {
   renderSel();
 }
 // ===== 作業手順：4つの工程ボタン → tejun.html#工程 =====
-const TJ_PROCS = [['kake','🪝','#16a34a'],['kensa','🔍','#2563eb'],['lift','🚜','#ea580c'],['shuka','📦','#9333ea']];
+const TJ_PROCS = [['setsubi','🏭','#0891b2'],['kake','🪝','#16a34a'],['kensa','🔍','#2563eb'],['lift','🚜','#ea580c'],['shuka','📦','#9333ea']];
 function renderTj() {
   const t = T();
   $('tjMenu').innerHTML = TJ_PROCS.map(([k,ic,bg]) =>

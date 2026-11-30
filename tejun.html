@@ -22,7 +22,7 @@
   select.btn { appearance:none; }
   select.btn option { color:#111; }
   /* 工程のタブ（4つ） */
-  #tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:10px 12px; background:#111827; border-bottom:1px solid #1f2937; }
+  #tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:10px 12px; background:#111827; border-bottom:1px solid #1f2937; }
   #tabs button { border:3px solid transparent; border-radius:14px; padding:8px 4px; color:#fff; font-weight:bold; font-size:16px; cursor:pointer;
                  font-family:inherit; opacity:.55; box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
   #tabs button b { display:block; font-size:26px; line-height:1.1; }
@@ -75,7 +75,7 @@
     .sp { display:none; }
     header { flex-wrap:nowrap; }
     #tabs { gap:5px; padding:8px; }
-    #tabs button { font-size:12px; }
+    #tabs button { font-size:10px; letter-spacing:-.4px; padding:6px 0; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #tabs button b { font-size:22px; }
     .tx { font-size:16px; }
   }
@@ -85,13 +85,13 @@
 <body>
 <header>
   <a class="btn" href="index.html" id="bBack"></a>
-  <h1><span id="t-title"></span><span class="ver">ver 2026-11-28</span></h1>
+  <h1><span id="t-title"></span><span class="ver">ver 2026-11-30</span></h1>
   <span class="sp"></span>
   <button class="btn" onclick="openDlg()">⚙</button>
   <select class="btn" id="lang" onchange="setLang(this.value)">
     <option value="ja">🇯🇵 日本語</option>
     <option value="id">🇮🇩 Indonesia</option>
-    <option value="tl">🇵🇭 Tagalog</option>
+    <option value="ne">🇳🇵 नेपाली</option>
     <option value="en">🇺🇸 English</option>
   </select>
 </header>
@@ -120,7 +120,7 @@
 <script>
 // ===== 言葉（4言語） =====
 const I18N = {
-  ja:{ title:'📋 作業手順', back:'← レイアウト図', kake:'掛け', kensa:'検査', lift:'リフト', shuka:'集荷',
+  ja:{ setsubi:'設備', title:'📋 作業手順', back:'← レイアウト図', kake:'掛け', kensa:'検査', lift:'リフト', shuka:'集荷',
        none:'まだ手順書がありません', noData:'手順書を読み込んでいません。⚙ から読み込んでください', open:'⚙ 読み込む',
        pick:'手順書を選んでください', list:'← 一覧', steps:'手順', point:'急所',
        setT:'⚙ 手順書の読込', urlL:'GAS の URL（はじめに1回だけ）', pwL:'パスワード', load:'⬇ 読み込む', loading:'読み込み中…',
@@ -131,7 +131,7 @@ const I18N = {
        errUrl:'GAS の URL を入れてください', errPw:'パスワードがちがいます', errLock:'まちがいが多いので、10分ほど待ってください',
        errNet:'つながりません。Wi-Fi を確かめてください（保存した手順書は見られます）', errNoPw:'GAS にパスワードが設定されていません',
        errSheet:'「手順」シートがありません', errBad:'手順書を読めませんでした', errSave:'このタブレットに保存できませんでした' },
-  id:{ title:'📋 Prosedur Kerja', back:'← Peta Layout', kake:'Gantung', kensa:'Inspeksi', lift:'Forklift', shuka:'Pengumpulan',
+  id:{ setsubi:'Peralatan', title:'📋 Prosedur Kerja', back:'← Peta Layout', kake:'Gantung', kensa:'Inspeksi', lift:'Forklift', shuka:'Pengumpulan',
        none:'Belum ada prosedur', noData:'Prosedur belum dimuat. Muat dari ⚙', open:'⚙ Muat',
        pick:'Pilih prosedur', list:'← Daftar', steps:'Langkah', point:'Poin penting',
        setT:'⚙ Muat prosedur', urlL:'URL GAS (cukup sekali di awal)', pwL:'Kata sandi', load:'⬇ Muat', loading:'Memuat…',
@@ -142,18 +142,18 @@ const I18N = {
        errUrl:'Masukkan URL GAS', errPw:'Kata sandi salah', errLock:'Terlalu banyak kesalahan. Tunggu sekitar 10 menit',
        errNet:'Tidak tersambung. Periksa Wi-Fi (prosedur yang disimpan tetap bisa dilihat)', errNoPw:'Kata sandi belum diatur di GAS',
        errSheet:'Tidak ada sheet "手順"', errBad:'Prosedur tidak bisa dibaca', errSave:'Tidak bisa menyimpan di tablet ini' },
-  tl:{ title:'📋 Pamamaraan sa Trabaho', back:'← Mapa ng Layout', kake:'Pagsasabit', kensa:'Inspeksyon', lift:'Forklift', shuka:'Pagkolekta',
-       none:'Wala pang pamamaraan', noData:'Hindi pa naka-load ang pamamaraan. I-load mula sa ⚙', open:'⚙ I-load',
-       pick:'Pumili ng pamamaraan', list:'← Listahan', steps:'Hakbang', point:'Mahalagang punto',
-       setT:'⚙ I-load ang pamamaraan', urlL:'URL ng GAS (isang beses lang sa simula)', pwL:'Password', load:'⬇ I-load', loading:'Naglo-load…',
-       close:'Isara', loaded:'Na-load na ang pamamaraan', savedAt:'Pamamaraan sa tablet na ito: ', never:'Hindi pa naka-load',
-       count:' ({n})', clear:'🗑 Burahin ang naka-save', clearQ:'Burahin ang pamamaraang naka-save sa tablet na ito?', cleared:'Nabura na',
-       old:'⚠️ {d} araw nang hindi na-update. I-load mula sa ⚙', warn:'Mga hindi nabasa (ayusin ang spreadsheet):',
-       hint:'Hindi sine-save ang password sa tablet na ito. Ang na-load na pamamaraan ay naka-save sa tablet at makikita kahit walang internet. Huwag gumamit ng incognito (private) mode, dahil mabubura ito kapag isinara.',
-       errUrl:'Ilagay ang URL ng GAS', errPw:'Mali ang password', errLock:'Masyadong maraming mali. Maghintay ng mga 10 minuto',
-       errNet:'Hindi makakonekta. Tingnan ang Wi-Fi (makikita pa rin ang naka-save)', errNoPw:'Walang password na naka-set sa GAS',
-       errSheet:'Walang sheet na "手順"', errBad:'Hindi mabasa ang pamamaraan', errSave:'Hindi ma-save sa tablet na ito' },
-  en:{ title:'📋 Work Steps', back:'← Layout Map', kake:'Hanging', kensa:'Inspection', lift:'Forklift', shuka:'Collection',
+  ne:{ title:'📋 कार्य विधि', back:'← लेआउट नक्सा', setsubi:'उपकरण', kake:'झुण्ड्याउने', kensa:'निरीक्षण', lift:'फोर्कलिफ्ट', shuka:'सङ्कलन',
+       none:'अहिलेसम्म कार्य विधि छैन', noData:'कार्य विधि लोड भएको छैन। ⚙ बाट लोड गर्नुहोस्', open:'⚙ लोड गर्नुहोस्',
+       pick:'कार्य विधि छान्नुहोस्', list:'← सूची', steps:'चरण', point:'मुख्य बुँदा',
+       setT:'⚙ कार्य विधि लोड', urlL:'GAS को URL (सुरुमा एक पटक मात्र)', pwL:'पासवर्ड', load:'⬇ लोड गर्नुहोस्', loading:'लोड हुँदैछ…',
+       close:'बन्द', loaded:'कार्य विधि लोड भयो', savedAt:'यो ट्याब्लेटको कार्य विधि: ', never:'अहिलेसम्म लोड भएको छैन',
+       count:' ({n})', clear:'🗑 सुरक्षित डाटा मेटाउनुहोस्', clearQ:'यो ट्याब्लेटमा सुरक्षित कार्य विधि मेटाउने?', cleared:'मेटाइयो',
+       old:'⚠️ {d} दिनदेखि अपडेट भएको छैन। ⚙ बाट लोड गर्नुहोस्', warn:'पढ्न नसकिएका ठाउँ (स्प्रेडसिट सच्याउनुहोस्):',
+       hint:'पासवर्ड यो ट्याब्लेटमा सुरक्षित हुँदैन। लोड गरेको कार्य विधि यो ट्याब्लेटमा सुरक्षित हुन्छ र इन्टरनेट बिना पनि हेर्न सकिन्छ। गोप्य (इन्कग्निटो) मोड प्रयोग नगर्नुहोस्, बन्द गर्दा मेटिन्छ।',
+       errUrl:'GAS को URL हाल्नुहोस्', errPw:'पासवर्ड मिलेन', errLock:'धेरै पटक गल्ती भयो। करिब 10 मिनेट पर्खनुहोस्',
+       errNet:'जोडिन सकेन। Wi-Fi जाँच्नुहोस् (सुरक्षित कार्य विधि हेर्न सकिन्छ)', errNoPw:'GAS मा पासवर्ड राखिएको छैन',
+       errSheet:'"手順" सिट छैन', errBad:'कार्य विधि पढ्न सकिएन', errSave:'यो ट्याब्लेटमा सुरक्षित गर्न सकिएन' },
+  en:{ setsubi:'Equipment', title:'📋 Work Steps', back:'← Layout Map', kake:'Hanging', kensa:'Inspection', lift:'Forklift', shuka:'Collection',
        none:'No work steps yet', noData:'Work steps are not loaded. Load them from ⚙', open:'⚙ Load',
        pick:'Choose a procedure', list:'← List', steps:'Steps', point:'Key point',
        setT:'⚙ Load work steps', urlL:'GAS URL (only once at the start)', pwL:'Password', load:'⬇ Load', loading:'Loading…',
@@ -165,7 +165,7 @@ const I18N = {
        errNet:'Cannot connect. Check the Wi-Fi (saved work steps can still be viewed)', errNoPw:'No password is set in GAS',
        errSheet:'There is no "手順" sheet', errBad:'Could not read the work steps', errSave:'Could not save on this tablet' }
 };
-const PROCS = [['kake','🪝','#16a34a'],['kensa','🔍','#2563eb'],['lift','🚜','#ea580c'],['shuka','📦','#9333ea']];
+const PROCS = [['setsubi','🏭','#0891b2'],['kake','🪝','#16a34a'],['kensa','🔍','#2563eb'],['lift','🚜','#ea580c'],['shuka','📦','#9333ea']];
 const OLD_DAYS = 30;          // これより古い手順書は黄色で知らせる（見える化）
 const PHOTO_MAX = 1280;       // 保存する写真の長い辺（px）。タブレットの保存場所を使いすぎない
 
@@ -227,7 +227,7 @@ async function clearSaved() {
 // ===== 画面 =====
 function route() {
   const [p, ...k] = decodeURIComponent(location.hash.slice(1)).split('/');
-  return { proc: PROCS.some(x => x[0] === p) ? p : 'kake', key: k.join('/') || null };
+  return { proc: PROCS.some(x => x[0] === p) ? p : PROCS[0][0], key: k.join('/') || null };
 }
 function go(proc, key) { location.hash = encodeURIComponent(proc) + (key ? '/' + encodeURIComponent(key) : ''); }
 

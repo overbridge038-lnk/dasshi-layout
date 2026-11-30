@@ -14,12 +14,12 @@
  */
 
 const SHEET = '手順';
-const LANGS = ['ja', 'id', 'tl', 'en'];
-const PROCS = { '掛け': 'kake', '検査': 'kensa', 'リフト': 'lift', '集荷': 'shuka',
+const LANGS = ['ja', 'id', 'ne', 'en'];   // 日本語・インドネシア語・ネパール語・英語
+const PROCS = { '設備': 'setsubi', setsubi: 'setsubi', '掛け': 'kake', '検査': 'kensa', 'リフト': 'lift', '集荷': 'shuka',
                 kake: 'kake', kensa: 'kensa', lift: 'lift', shuka: 'shuka' };
 const HEAD = ['工程', '手順書', '順',
-              '手順(日本語)', '手順(Indonesia)', '手順(Tagalog)', '手順(English)',
-              '急所(日本語)', '急所(Indonesia)', '急所(Tagalog)', '急所(English)', '写真'];
+              '手順(日本語)', '手順(Indonesia)', '手順(Nepali)', '手順(English)',
+              '急所(日本語)', '急所(Indonesia)', '急所(Nepali)', '急所(English)', '写真'];
 const MAX_PHOTO = 8 * 1024 * 1024;   // これより大きい写真は送らない（知らせる）
 const LOCK_FAILS = 20;               // 10分で20回まちがえたら、10分止める（総当たりのポカヨケ）
 
@@ -130,12 +130,12 @@ function setup() {
   sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#fde68a');
   sh.setFrozenRows(1);
   sh.getRange(2, 1, 3, HEAD.length).setValues([
-    ['掛け', '標準', 0, '掛け（サンプル）', 'Gantung (contoh)', 'Pagsasabit (halimbawa)', 'Hanging (sample)', '', '', '', '', ''],
-    ['掛け', '標準', 1, 'ここに1つ目の手順を書きます', 'Tulis langkah pertama di sini', 'Isulat dito ang unang hakbang', 'Write the first step here',
-     'ここに急所を書きます', 'Tulis poin penting di sini', 'Isulat dito ang mahalagang punto', 'Write the key point here', ''],
-    ['掛け', '標準', 2, 'ここに2つ目の手順を書きます', 'Tulis langkah kedua di sini', 'Isulat dito ang ikalawang hakbang', 'Write the second step here', '', '', '', '', '']
+    ['掛け', '標準', 0, '掛け（サンプル）', 'Gantung (contoh)', 'झुण्ड्याउने (नमुना)', 'Hanging (sample)', '', '', '', '', ''],
+    ['掛け', '標準', 1, 'ここに1つ目の手順を書きます', 'Tulis langkah pertama di sini', 'यहाँ पहिलो चरण लेख्नुहोस्', 'Write the first step here',
+     'ここに急所を書きます', 'Tulis poin penting di sini', 'यहाँ मुख्य बुँदा लेख्नुहोस्', 'Write the key point here', ''],
+    ['掛け', '標準', 2, 'ここに2つ目の手順を書きます', 'Tulis langkah kedua di sini', 'यहाँ दोस्रो चरण लेख्नुहोस्', 'Write the second step here', '', '', '', '', '']
   ]);
-  const proc = SpreadsheetApp.newDataValidation().requireValueInList(['掛け', '検査', 'リフト', '集荷'], true).build();
+  const proc = SpreadsheetApp.newDataValidation().requireValueInList(['設備', '掛け', '検査', 'リフト', '集荷'], true).build();
   sh.getRange(2, 1, 500, 1).setDataValidation(proc);
   sh.setColumnWidths(4, 8, 220);
   sh.getRange(1, 1, 503, HEAD.length).setWrap(true).setVerticalAlignment('top');
