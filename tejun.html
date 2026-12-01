@@ -62,6 +62,8 @@
   .mini.go { background:#10b981; } .mini.del { background:#e11d48; } .mini.gray { background:#374151; }
   .hint { font-size:13px; color:#94a3b8; line-height:1.5; }
   #info { font-size:14px; margin-top:10px; }
+  .urlSaved { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px; color:#86efac; margin:4px 0 2px; }
+  .urlSaved .mini { padding:6px 10px; font-size:13px; }
   #warn { font-size:13px; color:#fde047; white-space:pre-wrap; margin-top:8px; }
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; border:2px solid #f472b6; z-index:100;
            padding:10px 18px; border-radius:14px; font-weight:bold; font-size:16px; display:none; box-shadow:0 6px 20px rgba(0,0,0,.5); max-width:90vw; }
@@ -85,7 +87,7 @@
 <body>
 <header>
   <a class="btn" href="index.html" id="bBack"></a>
-  <h1><span id="t-title"></span><span class="ver">ver 2026-11-30</span></h1>
+  <h1><span id="t-title"></span><span class="ver">ver 2026-12-01</span></h1>
   <span class="sp"></span>
   <button class="btn" onclick="openDlg()">⚙</button>
   <select class="btn" id="lang" onchange="setLang(this.value)">
@@ -103,8 +105,12 @@
 <div id="dlg" onclick="if (event.target === this) closeDlg()">
   <div>
     <h3 id="t-setT"></h3>
-    <label for="url" id="t-urlL"></label>
-    <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+    <!-- URL は保存したらかくす（うっかり書きかえのポカヨケ）。「変える」を押したときだけ出す -->
+    <div id="urlSaved" class="urlSaved"><span id="t-urlOk"></span> <button class="mini gray" id="t-urlChg" onclick="showUrl(true)"></button></div>
+    <div id="urlBox">
+      <label for="url" id="t-urlL"></label>
+      <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" oninput="saveUrl()">
+    </div>
     <label for="pw" id="t-pwL"></label>
     <input id="pw" type="password" autocomplete="off" onkeydown="if (event.key === 'Enter') load()">
     <div class="row"><button class="mini go" id="bLoad" onclick="load()"></button>
@@ -120,7 +126,7 @@
 <script>
 // ===== 言葉（4言語） =====
 const I18N = {
-  ja:{ setsubi:'設備', title:'📋 作業手順', back:'← レイアウト図', kake:'掛け', kensa:'検査', lift:'リフト', shuka:'集荷',
+  ja:{ urlOk:'🔗 GAS の URL：保存ずみ', urlChg:'変える', urlSavedT:'GAS の URL を保存しました', setsubi:'設備', title:'📋 作業手順', back:'← レイアウト図', kake:'掛け', kensa:'検査', lift:'リフト', shuka:'集荷',
        none:'まだ手順書がありません', noData:'手順書を読み込んでいません。⚙ から読み込んでください', open:'⚙ 読み込む',
        pick:'手順書を選んでください', list:'← 一覧', steps:'手順', point:'急所',
        setT:'⚙ 手順書の読込', urlL:'GAS の URL（はじめに1回だけ）', pwL:'パスワード', load:'⬇ 読み込む', loading:'読み込み中…',
@@ -131,7 +137,7 @@ const I18N = {
        errUrl:'GAS の URL を入れてください', errPw:'パスワードがちがいます', errLock:'まちがいが多いので、10分ほど待ってください',
        errNet:'つながりません。Wi-Fi を確かめてください（保存した手順書は見られます）', errNoPw:'GAS にパスワードが設定されていません',
        errSheet:'「手順」シートがありません', errBad:'手順書を読めませんでした', errSave:'このタブレットに保存できませんでした' },
-  id:{ setsubi:'Peralatan', title:'📋 Prosedur Kerja', back:'← Peta Layout', kake:'Gantung', kensa:'Inspeksi', lift:'Forklift', shuka:'Pengumpulan',
+  id:{ urlOk:'🔗 URL GAS: sudah disimpan', urlChg:'Ganti', urlSavedT:'URL GAS sudah disimpan', setsubi:'Peralatan', title:'📋 Prosedur Kerja', back:'← Peta Layout', kake:'Gantung', kensa:'Inspeksi', lift:'Forklift', shuka:'Pengumpulan',
        none:'Belum ada prosedur', noData:'Prosedur belum dimuat. Muat dari ⚙', open:'⚙ Muat',
        pick:'Pilih prosedur', list:'← Daftar', steps:'Langkah', point:'Poin penting',
        setT:'⚙ Muat prosedur', urlL:'URL GAS (cukup sekali di awal)', pwL:'Kata sandi', load:'⬇ Muat', loading:'Memuat…',
@@ -142,7 +148,7 @@ const I18N = {
        errUrl:'Masukkan URL GAS', errPw:'Kata sandi salah', errLock:'Terlalu banyak kesalahan. Tunggu sekitar 10 menit',
        errNet:'Tidak tersambung. Periksa Wi-Fi (prosedur yang disimpan tetap bisa dilihat)', errNoPw:'Kata sandi belum diatur di GAS',
        errSheet:'Tidak ada sheet "手順"', errBad:'Prosedur tidak bisa dibaca', errSave:'Tidak bisa menyimpan di tablet ini' },
-  ne:{ title:'📋 कार्य विधि', back:'← लेआउट नक्सा', setsubi:'उपकरण', kake:'झुण्ड्याउने', kensa:'निरीक्षण', lift:'फोर्कलिफ्ट', shuka:'सङ्कलन',
+  ne:{ urlOk:'🔗 GAS को URL: सुरक्षित छ', urlChg:'बदल्नुहोस्', urlSavedT:'GAS को URL सुरक्षित भयो', title:'📋 कार्य विधि', back:'← लेआउट नक्सा', setsubi:'उपकरण', kake:'झुण्ड्याउने', kensa:'निरीक्षण', lift:'फोर्कलिफ्ट', shuka:'सङ्कलन',
        none:'अहिलेसम्म कार्य विधि छैन', noData:'कार्य विधि लोड भएको छैन। ⚙ बाट लोड गर्नुहोस्', open:'⚙ लोड गर्नुहोस्',
        pick:'कार्य विधि छान्नुहोस्', list:'← सूची', steps:'चरण', point:'मुख्य बुँदा',
        setT:'⚙ कार्य विधि लोड', urlL:'GAS को URL (सुरुमा एक पटक मात्र)', pwL:'पासवर्ड', load:'⬇ लोड गर्नुहोस्', loading:'लोड हुँदैछ…',
@@ -153,7 +159,7 @@ const I18N = {
        errUrl:'GAS को URL हाल्नुहोस्', errPw:'पासवर्ड मिलेन', errLock:'धेरै पटक गल्ती भयो। करिब 10 मिनेट पर्खनुहोस्',
        errNet:'जोडिन सकेन। Wi-Fi जाँच्नुहोस् (सुरक्षित कार्य विधि हेर्न सकिन्छ)', errNoPw:'GAS मा पासवर्ड राखिएको छैन',
        errSheet:'"手順" सिट छैन', errBad:'कार्य विधि पढ्न सकिएन', errSave:'यो ट्याब्लेटमा सुरक्षित गर्न सकिएन' },
-  en:{ setsubi:'Equipment', title:'📋 Work Steps', back:'← Layout Map', kake:'Hanging', kensa:'Inspection', lift:'Forklift', shuka:'Collection',
+  en:{ urlOk:'🔗 GAS URL: saved', urlChg:'Change', urlSavedT:'GAS URL saved', setsubi:'Equipment', title:'📋 Work Steps', back:'← Layout Map', kake:'Hanging', kensa:'Inspection', lift:'Forklift', shuka:'Collection',
        none:'No work steps yet', noData:'Work steps are not loaded. Load them from ⚙', open:'⚙ Load',
        pick:'Choose a procedure', list:'← List', steps:'Steps', point:'Key point',
        setT:'⚙ Load work steps', urlL:'GAS URL (only once at the start)', pwL:'Password', load:'⬇ Load', loading:'Loading…',
@@ -235,7 +241,7 @@ function render() {
   const t = T(), r = route();
   document.documentElement.lang = lang; document.title = t.title.replace(/^\S+\s/, '');
   $('lang').value = lang; $('t-title').textContent = t.title; $('bBack').innerHTML = `← <span class="bk">${esc(t.back.replace(/^←\s*/, ''))}</span>`; $('bBack').title = t.back;
-  ['setT','urlL','pwL','close','hint','clear'].forEach(k => $('t-' + k).textContent = t[k]);
+  ['setT','urlL','pwL','close','hint','clear','urlOk','urlChg'].forEach(k => $('t-' + k).textContent = t[k]);
   if (!$('bLoad').disabled) $('bLoad').textContent = t.load;
   $('tabs').innerHTML = PROCS.map(([k,ic,bg]) =>
     `<button class="${k === r.proc ? 'on' : ''}" style="background:${bg}" onclick="go('${k}')"><b>${ic}</b>${esc(t[k])}</button>`).join('');
@@ -268,10 +274,25 @@ function render() {
 function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} render(); renderInfo(); }
 
 // ===== 設定・読込 =====
+const URL_OK = u => /^https:\/\/script\.google(usercontent)?\.com\/\S+$/.test(u);
 function openDlg() {
   try { $('url').value = localStorage.getItem('dasshi_tejun_url') || ''; } catch(e) {}
   $('pw').value = ''; renderInfo(); $('dlg').style.display = 'flex';
-  ($('url').value ? $('pw') : $('url')).focus();
+  showUrl(!URL_OK($('url').value));        // 保存ずみなら URL の欄はかくして、パスワードだけ
+  (URL_OK($('url').value) ? $('pw') : $('url')).focus();
+}
+function showUrl(on) {
+  $('urlBox').style.display = on ? '' : 'none';
+  $('urlSaved').style.display = on ? 'none' : '';
+  if (on) $('url').focus();
+}
+// 正しい形の URL を入れたら、その場で保存する（「読み込む」を押す前でも）
+function saveUrl() {
+  const u = $('url').value.trim();
+  if (!URL_OK(u)) return;
+  let old = null;
+  try { old = localStorage.getItem('dasshi_tejun_url'); localStorage.setItem('dasshi_tejun_url', u); } catch(e) { return; }
+  if (old !== u) toast(T().urlSavedT);
 }
 function closeDlg() { $('dlg').style.display = 'none'; $('pw').value = ''; }
 function renderInfo() {
@@ -281,7 +302,7 @@ function renderInfo() {
 }
 async function load() {
   const t = T(), url = $('url').value.trim(), pw = $('pw').value;
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { toast(t.errUrl); $('url').focus(); return; }
+  if (!URL_OK(url)) { toast(t.errUrl); showUrl(true); return; }
   try { localStorage.setItem('dasshi_tejun_url', url); } catch(e) {}
   const b = $('bLoad'); b.disabled = true; b.textContent = t.loading;
   try {
