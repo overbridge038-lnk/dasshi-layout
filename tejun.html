@@ -46,8 +46,10 @@
   .pt { margin-top:8px; padding:8px 10px; border-radius:10px; background:#422006; border-left:6px solid #facc15; color:#fef08a;
         font-size:16px; line-height:1.5; white-space:pre-wrap; }
   .pt b { color:#facc15; }
-  .ph { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .ph img { max-width:100%; max-height:260px; border-radius:10px; cursor:zoom-in; background:#000; }
+  /* 写真は手順の幅いっぱいにそろえる（小さい写真も大きく、大きさをそろえる）。縦長は画面の高さに収める */
+  .ph { display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px; }
+  .ph img { display:block; width:100%; height:auto; max-height:72vh; object-fit:contain; border-radius:10px; cursor:zoom-in; background:#fff; }
+  @media (min-width:700px) { .ph.two { grid-template-columns:1fr 1fr; } .ph.two img { max-height:48vh; } }
   /* 写真を大きく */
   #big { display:none; position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.92); align-items:center; justify-content:center; }
   #big img { max-width:100%; max-height:100%; }
@@ -80,6 +82,8 @@
     #tabs button { font-size:10px; letter-spacing:-.4px; padding:6px 0; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #tabs button b { font-size:22px; }
     .tx { font-size:16px; }
+    .step { gap:8px; padding:10px 8px; }
+    .no { flex-basis:34px; height:34px; font-size:18px; }
   }
   @media print { header, #tabs, #old, #toast, #dlg { display:none !important; } body { background:#fff; color:#000; } .step { background:#fff; border:1px solid #999; } }
 </style>
@@ -87,7 +91,7 @@
 <body>
 <header>
   <a class="btn" href="index.html" id="bBack"></a>
-  <h1><span id="t-title"></span><span class="ver">ver 2026-12-01</span></h1>
+  <h1><span id="t-title"></span><span class="ver">ver 2026-12-04</span></h1>
   <span class="sp"></span>
   <button class="btn" onclick="openDlg()">⚙</button>
   <select class="btn" id="lang" onchange="setLang(this.value)">
@@ -267,7 +271,7 @@ function render() {
     + doc.steps.map((s, i) => `<div class="step"><div class="no">${i + 1}</div><div class="body">
         <div class="tx">${esc(tx(s.text))}</div>
         ${tx(s.point) ? `<div class="pt"><b>⚠️ ${esc(t.point)}：</b>${esc(tx(s.point))}</div>` : ''}
-        ${s.photos.length ? `<div class="ph">${s.photos.filter(p => DATA.photos[p]).map(p => `<img src="${DATA.photos[p]}" alt="" loading="lazy">`).join('')}</div>` : ''}
+        ${s.photos.length ? `<div class="ph${s.photos.length > 1 ? ' two' : ''}">${s.photos.filter(p => DATA.photos[p]).map(p => `<img src="${DATA.photos[p]}" alt="" loading="lazy">`).join('')}</div>` : ''}
       </div></div>`).join('');
   m.querySelectorAll('.ph img').forEach(im => im.onclick = () => { $('bigImg').src = im.src; $('big').style.display = 'flex'; });
 }
