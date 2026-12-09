@@ -91,7 +91,7 @@
 <body>
 <header>
   <a class="btn" href="index.html" id="bBack"></a>
-  <h1><span id="t-title"></span><span class="ver">ver 2026-12-04</span></h1>
+  <h1><span id="t-title"></span><span class="ver">ver 2026-12-09</span></h1>
   <span class="sp"></span>
   <button class="btn" onclick="openDlg()">⚙</button>
   <select class="btn" id="lang" onchange="setLang(this.value)">
@@ -178,6 +178,7 @@ const I18N = {
 const PROCS = [['setsubi','🏭','#0891b2'],['kake','🪝','#16a34a'],['kensa','🔍','#2563eb'],['lift','🚜','#ea580c'],['shuka','📦','#9333ea']];
 const OLD_DAYS = 30;          // これより古い手順書は黄色で知らせる（見える化）
 const PHOTO_MAX = 1280;       // 保存する写真の長い辺（px）。タブレットの保存場所を使いすぎない
+const PHOTO_WIDE = 2000;      // 横が縦の2倍より長い写真（全体図など）は、大きくして読めるよう、ここまで残す
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -330,7 +331,7 @@ function shrink(src) {
   return new Promise(ok => {
     const im = new Image();
     im.onload = () => {
-      const k = Math.min(1, PHOTO_MAX / Math.max(im.width, im.height));
+      const k = Math.min(1, (im.width > im.height * 2 ? PHOTO_WIDE : PHOTO_MAX) / Math.max(im.width, im.height));
       if (k === 1 && src.length < 600000) return ok(src);
       const c = document.createElement('canvas');
       c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
