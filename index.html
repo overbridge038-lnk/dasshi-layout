@@ -2010,7 +2010,7 @@ async function doSend() {
     catch(e) { toast(t.sendNet, 4000); return; }                  // Wi-Fi につながらない
     try { res = JSON.parse(await r.text()); }
     catch(e) { toast(t.sendGas, 6000); return; }                  // GAS の返事が読めない（公開し直し・承認がまだ など）
-    if (!res.ok) { toast({pw:t.sendNg, nokey:t.sendNoKey, locked:t.sendLock, big:t.sendBig}[res.err] || t.sendBad, 4000); return; }
+    if (!res.ok) { toast(({pw:t.sendNg, nokey:t.sendNoKey, locked:t.sendLock, big:t.sendBig}[res.err] || t.sendBad) + (res.msg ? '（' + res.msg + '）' : ''), 8000); return; }
     setSyncAt(res.at); closeSend(); toast(t.sendOk, 4000);
   } finally { b.disabled = false; }
 }

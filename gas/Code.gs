@@ -31,6 +31,10 @@ function doGet() {
 }
 
 function doPost(e) {
+  try { return doPostMain(e); }
+  catch (x) { return out({ ok: false, err: 'gas', msg: String(x && x.message || x).slice(0, 200) }); }   // 止まった理由をそのまま返す（自働化）
+}
+function doPostMain(e) {
   const cache = CacheService.getScriptCache();
   let req = {};
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, err: 'bad' }); }
@@ -78,6 +82,17 @@ function putMap(data) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { mapFile(true).setContent(txt); } finally { lock.releaseLock(); }
   return { ok: true, at: at };
+}
+/** 確かめ用：エディタで実行すると、送信の置き場（Drive のファイル）を作って読めるかを実行ログに出す。
+ *  ほかの端末のデータは書きかえない。はじめて実行すると、Drive の「承認」を求められることがある。 */
+function shareTest() {
+  const key = PropertiesService.getScriptProperties().getProperty('SEND_KEY');
+  Logger.log('SEND_KEY：' + (key ? '入っている（' + key.length + '文字）' : '入っていない ← スクリプト プロパティに入れてください'));
+  const f = mapFile(true);
+  Logger.log('置き場のファイル：' + f.getName() + '（ID ' + f.getId().slice(0, 6) + '…）');
+  const r = getMap();
+  Logger.log('受け取り：' + (r.ok ? (r.at ? '最後の送信 ' + r.at : 'まだ送信されていません') : 'NG ' + r.err));
+  Logger.log('OK：送信の準備はできています。「新バージョン」で公開し直してから、タブレットで送信してください');
 }
 function getMap() {
   const f = mapFile(false); if (!f) return { ok: true, at: '', data: null };
