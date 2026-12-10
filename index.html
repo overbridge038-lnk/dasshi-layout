@@ -221,8 +221,8 @@
   .lvNext.alert { animation:lvAndon .8s steps(2) infinite; } @keyframes lvAndon { 50% { background:#a16207; border-color:#facc15; } }
   .lvLeftS { color:#fef08a !important; font-weight:bold; }
   .lvEmpty { color:#cbd5e1; padding:8px; }
-  .lvStage { flex:1; display:flex; align-items:center; justify-content:center; padding:4px 12px 14px; min-height:240px; }
-  .lvWrap { position:relative; width:min(100%, calc((100vh - 230px) * 1000 / 460)); aspect-ratio:1000/460; }
+  .lvStage { flex:1 0 auto; display:flex; align-items:flex-start; justify-content:center; padding:4px 12px 14px; min-height:240px; }   /* 上の段に重ならないよう、上から置く */
+  .lvWrap { position:relative; width:min(100%, max(520px, calc((100vh - 330px) * 1000 / 460))); aspect-ratio:1000/460; margin-top:22px; }
   .lvWrap svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   #lvBand line { stroke-width:30; stroke-linecap:round; }
   .lvFlow { fill:none; stroke:rgba(255,255,255,.75); stroke-width:4; stroke-dasharray:3 22; stroke-linecap:round; animation:lvFlow 1.2s linear infinite; }
