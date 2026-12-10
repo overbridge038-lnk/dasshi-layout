@@ -182,6 +182,63 @@
               box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
   #tjMenu a b { font-size:30px; line-height:1; }
   #tjMenu a:active { transform:translateY(2px); box-shadow:none; }
+  /* ===== ライン内タイムライン（全面） ===== */
+  #lv { position:fixed; inset:0; z-index:80; background:radial-gradient(circle at 50% 30%,#1e293b,#0b1020 70%); display:flex; flex-direction:column; overflow:auto; }
+  #lv[hidden], #lvEd[hidden] { display:none; }
+  .lvHead { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 12px; background:linear-gradient(90deg,#6d28d9,#db2777 60%,#f59e0b); }
+  .lvHead h2 { margin:0; font-size:20px; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .lvClock { font-size:26px; font-weight:bold; font-variant-numeric:tabular-nums; }
+  .lvTag2 { background:#facc15; color:#422006; border-radius:8px; padding:2px 8px; font-weight:bold; font-size:13px; }
+  .lvDemo { display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:wrap; }
+  .lvDemo input { width:min(260px,40vw); accent-color:#facc15; }
+  .lvTop { display:grid; grid-template-columns:2.2fr 1fr 1.3fr 1.1fr; gap:10px; padding:10px 12px; }
+  .lvBox { background:rgba(17,24,39,.85); border:2px solid #334155; border-radius:14px; padding:10px; min-width:0; }
+  .lvBox h4 { margin:0 0 6px; font-size:14px; color:#f9a8d4; }
+  .lvBox b { display:block; font-size:17px; } .lvBox small { display:block; color:#cbd5e1; font-size:13px; margin-top:3px; }
+  .lvChips { display:flex; align-items:center; gap:6px; overflow-x:auto; padding-bottom:2px; }
+  .lvChip { flex:0 0 auto; min-width:96px; border:3px solid var(--c); border-radius:12px; padding:6px 9px; background:color-mix(in srgb, var(--c) 18%, #0f172a); }
+  .lvChip b { font-size:15px; } .lvChip span { display:block; font-weight:bold; font-size:14px; white-space:nowrap; }
+  .lvChip.cur { min-width:170px; box-shadow:0 0 14px var(--c); animation:lvGlow 2s ease-in-out infinite alternate; }
+  @keyframes lvGlow { from { box-shadow:0 0 6px var(--c); } to { box-shadow:0 0 18px var(--c); } }
+  .lvGauge { display:block; height:8px; border-radius:4px; background:#1f2937; margin-top:6px; overflow:hidden; }
+  .lvGauge i { display:block; height:100%; background:var(--c); border-radius:4px; transition:width .6s; }
+  .lvChip small { color:#e2e8f0; font-size:12px; }
+  .lvArr { color:#94a3b8; font-size:24px; font-style:normal; }
+  .lvSw { width:64px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:24px; float:left; margin-right:10px;
+          box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); animation:lvBob 1.6s ease-in-out infinite alternate; }
+  @keyframes lvBob { to { transform:translateY(-3px); } }
+  .lvBox ul { margin:0; padding:0; list-style:none; } .lvBox li { font-size:14px; margin-bottom:5px; line-height:1.35; }
+  .lvBox li b { display:inline; font-size:14px; margin-right:6px; } .lvIc { margin-right:4px; } .lvWho { color:#93c5fd; font-size:12px; }
+  .lvSoon { display:block; color:#fde047; font-style:normal; font-weight:bold; } .lvNo { margin:0; color:#cbd5e1; font-size:14px; }
+  .lvNext { border-color:#a16207; background:rgba(66,32,6,.85); } .lvNext b { color:#fde047; }
+  .lvNext.alert { animation:lvAndon .8s steps(2) infinite; } @keyframes lvAndon { 50% { background:#a16207; border-color:#facc15; } }
+  .lvLeftS { color:#fef08a !important; font-weight:bold; }
+  .lvEmpty { color:#cbd5e1; padding:8px; }
+  .lvStage { flex:1; display:flex; align-items:center; justify-content:center; padding:4px 12px 14px; min-height:240px; }
+  .lvWrap { position:relative; width:min(100%, calc((100vh - 230px) * 1000 / 460)); aspect-ratio:1000/460; }
+  .lvWrap svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #lvBand line { stroke-width:30; stroke-linecap:round; }
+  .lvFlow { fill:none; stroke:rgba(255,255,255,.75); stroke-width:4; stroke-dasharray:3 22; stroke-linecap:round; animation:lvFlow 1.2s linear infinite; }
+  @keyframes lvFlow { to { stroke-dashoffset:-25; } }
+  #lvZones text { fill:#e2e8f0; font-size:20px; font-weight:bold; dominant-baseline:middle; paint-order:stroke; stroke:#0b1020; stroke-width:5px; }
+  #lvZones .lvPt { fill:#fde047; font-size:22px; text-anchor:middle; }
+  .lvMs { transform:translate(-50%,-92%); z-index:5; cursor:default; }
+  .lvTag { position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); font-size:12px; font-weight:bold; white-space:nowrap;
+           background:rgba(15,23,42,.85); border-radius:6px; padding:0 5px; }
+  #lvEd { position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:12px; }
+  #lvEd > div { width:min(900px,100%); max-height:100%; overflow:auto; background:#1f2937; border:3px solid #f472b6; border-radius:16px; padding:14px; }
+  #lvEd h3 { margin:0 0 8px; color:#f9a8d4; }
+  #lvEd table { width:100%; border-collapse:collapse; } #lvEd th { font-size:13px; text-align:left; color:#cbd5e1; padding:4px; }
+  #lvEd td { padding:3px; vertical-align:middle; }
+  #lvEd input, #lvEd select { width:100%; font-size:15px; padding:7px; border-radius:8px; border:1px solid #374151; background:#0b1020; color:#fff; font-family:inherit; }
+  #lvEd td:first-child { width:96px; } #lvEd td:nth-child(3) { width:190px; white-space:nowrap; } #lvEd td:last-child { width:44px; }
+  #lvEd td:nth-child(3) select { width:calc(100% - 26px); }
+  .lvDot { display:inline-block; width:18px; height:18px; border-radius:50%; vertical-align:middle; margin-right:6px; border:2px solid #fff; }
+  .lvEdRow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; } .lvEdRow input { width:90px !important; }
+  @media (max-width:900px) { .lvTop { grid-template-columns:1fr 1fr; } .lvTop > .lvChipsBox { grid-column:1 / -1; } }
+  @media (max-width:560px) { .lvTop { grid-template-columns:1fr; } .lvHead h2 { font-size:15px; } .lvClock { font-size:20px; }
+    .lvHead { padding:6px 8px; gap:6px; } .lvHead .btn { padding:6px 8px; font-size:12px; } .lvDemo { margin-left:0; width:100%; } .lvDemo input { flex:1; width:auto; }
+    .lvWrap { width:100%; } #lvEd td:nth-child(3) { width:120px; } }
   /* スマホ（せまい画面）：ボタンを小さく。たて画面はマップが上・パネルが下（☰でパネルを消すとマップが全体に広がる）
      よこ画面はパネルを左に、少しせまくして出す */
   @media (max-height:500px) { aside { width:260px; } }
@@ -208,7 +265,7 @@
   }
   /* 印刷：レイアウト図だけを出す */
   @media print {
-    header, aside, #editBar, #toast, #tjMenu, .ms, .cnt, .hg, .cvLayer .tag { display:none !important; }
+    header, aside, #editBar, #toast, #tjMenu, #lv, #lvEd, .ms, .cnt, .hg, .cvLayer .tag { display:none !important; }
     body, #view { background:#fff; overflow:visible; height:auto; }
     #stage { box-shadow:none; }
   }
@@ -216,7 +273,7 @@
 </head>
 <body>
 <header>
-  <h1>🧱 <span id="t-title"></span><span class="ver">ver 2026-11-30</span></h1>
+  <h1>🧱 <span id="t-title"></span><span class="ver">ver 2026-12-10</span></h1>
   <button class="btn" onclick="toggleSide()">☰</button>
   <button class="btn" id="bEdit" onclick="toggleEdit()"></button>
   <button class="btn" id="bUndo" onclick="undo()" disabled>↩ <span id="t-undo"></span></button>
@@ -310,6 +367,31 @@
 <div id="toast"></div>
 <!-- 作業手順：工程を選ぶと tejun.html（別ファイル）で手順書を出す -->
 <div id="tjMenu"></div>
+<!-- ライン内タイムライン（脱脂ラインをタップで全面に出る） -->
+<div id="lv" hidden>
+  <div class="lvHead"><button class="btn" id="lvBack" onclick="closeLV()"></button><h2 id="lvTitle"></h2><span class="lvTag2" id="lvSample"></span>
+    <span class="lvClock" id="lvClock"></span><span class="lvTag2" id="lvDemoTag"></span>
+    <div class="lvDemo"><input type="range" id="lvRange" min="0" max="1425" step="15"><button class="btn" id="lvNowB" onclick="lvNow()"></button>
+      <button class="btn" id="lvEditB" onclick="openLvEd()"></button></div></div>
+  <div class="lvTop"><div class="lvBox lvChipsBox"><div class="lvChips" id="lvChips"></div></div>
+    <div class="lvBox" id="lvNowBox"></div><div class="lvBox" id="lvTodoBox"></div><div class="lvBox lvNext" id="lvNextBox"></div></div>
+  <div class="lvStage"><div class="lvWrap">
+    <svg viewBox="0 0 1000 460"><path d="M240,30 h520 a200,200 0 0 1 0,400 h-520 a200,200 0 0 1 0,-400 z" fill="#1f4e79" opacity=".35" stroke="#60a5fa" stroke-width="3"/>
+      <text x="500" y="236" text-anchor="middle" fill="rgba(255,255,255,.18)" font-size="56" font-weight="bold">DEGREASING</text>
+      <path id="lvPath" d="M700,90 L770,90 A140,140 0 0 1 770,370 L230,370 A140,140 0 0 1 230,90 Z" fill="none" stroke="#0f172a" stroke-width="40"/>
+      <g id="lvBand"></g><path class="lvFlow" d="M700,90 L770,90 A140,140 0 0 1 770,370 L230,370 A140,140 0 0 1 230,90 Z"/>
+      <g id="lvZones"></g><g id="lvHang"></g></svg>
+    <div id="lvStaff"></div></div></div>
+</div>
+<div id="lvEd" hidden><div>
+  <h3 id="lvEdT"></h3>
+  <table id="lvRows"></table>
+  <div class="lvEdRow"><button class="mini add" id="lvAddB" type="button" onclick="lvAddRow()"></button>
+    <span id="lvLoopL"></span><input type="number" id="lvLoopI" min="5" max="120"></div>
+  <p class="hint" id="lvEdHint"></p>
+  <div class="lvEdRow"><button class="mini add" id="lvSaveB" type="button" onclick="saveLvEd()"></button><button class="mini gray" id="lvCancelB" type="button" onclick="$('lvEd').hidden = true"></button></div>
+</div></div>
+
 
 <script>
 /* ============================================================
@@ -344,7 +426,7 @@ const CATS = {
 
 /* ===== 画面の言葉 ===== */
 const I18N = {
-  ja:{ tjSetsubi:'設備', dutyIn:'👋 出勤：{n}', dutyOut:'🙇 おつかれさま：{n}', nameSep:'・', tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
+  ja:{ lvLeftH:"あと{h}時間{m}分で切替", lvTitle:"一目でわかる作業タイムライン", lvBack:"✕ 戻る", lvNow:"今ながれているもの", lvTodo:"やること", lvNext:"次の段取り", lvLeft:"あと{m}分で切替", lvStop:"休止", lvTodoIn:"{p} を掛ける", lvTodoOut:"完成品を降ろす", lvTodoPat:"ラインを見回る", lvPrep:"次は {p} の準備", lvNoStaff:"今の時間は、ラインスタッフがいません", lvDemo:"デモ", lvNowBtn:"⟲ 今にもどる", lvEdit:"✏️ 時間の表を直す", lvEdT:"🕗 時間の表（ラインに流すもの）", lvStart:"始め", lvName:"流すもの", lvColor:"色", lvMemo:"準備・メモ", lvAdd:"➕ 行を足す", lvSave:"💾 保存", lvCancel:"やめる", lvLoop:"1周の時間（分）", lvSample:"サンプル", lvHint:"「流すもの」が空欄の行は「休止」になります。", lvSampleNote:"今はサンプルの表です。一覧が届いたら入れかえてください。", lvDup:"同じ始めの時間が2つあります：{t}", lvSaved:"時間の表を保存しました", lvEmpty:"時間の表がありません。「✏️ 時間の表を直す」で入れてください", lvZ:["🚿 脱脂", "💧 水洗", "🛡 防錆", "🔥 乾燥炉", "❄️ 冷却"], tjSetsubi:'設備', dutyIn:'👋 出勤：{n}', dutyOut:'🙇 おつかれさま：{n}', nameSep:'・', tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
        editing:'✏️ 編集中：マス目に沿って移動／黄色い角でサイズ変更／× で削除。終わったら「編集おわり」', selT:'🎯 選んだブロック',
        dup:'📄 コピー', del:'🗑 削除', addT:'➕ ブロックを追加', addH:'色を押すと画面の真ん中に追加されます',
        toolT:'💾 保存・共有', exp:'⬇ ファイルに保存', imp:'⬆ ファイルを読込', print:'🖨 印刷', reset:'初期化',
@@ -356,7 +438,7 @@ const I18N = {
        ship:['8時 パネル出荷 → 10時に戻ってパネル素材を引いてくる。出荷後、パネル在庫をパネル出荷レーンへ移動',
              '8時 BC向け1便（出荷レーンに置いてある）','10時すぎ BC向け2便（出荷レーン）','10時 ニイテック出荷（夜勤で準備）',
              '18時 BC向け3便（一時置き場に置く。出荷レーンには1便が置いてある）','19時 ニイテック出荷（昼が準備・夜が確認）','21時 BC向け4便（1便の前に置く）'] },
-  id:{ tjSetsubi:'Peralatan', dutyIn:'👋 Mulai kerja: {n}', dutyOut:'🙇 Terima kasih, selesai kerja: {n}', nameSep:', ', tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
+  id:{ lvLeftH:"{h} jam {m} menit lagi ganti", lvTitle:"Timeline kerja sekilas", lvBack:"✕ Kembali", lvNow:"Yang sedang mengalir", lvTodo:"Yang dikerjakan", lvNext:"Persiapan berikutnya", lvLeft:"{m} menit lagi ganti", lvStop:"Berhenti", lvTodoIn:"Gantung {p}", lvTodoOut:"Turunkan barang jadi", lvTodoPat:"Patroli lini", lvPrep:"Siapkan {p} berikutnya", lvNoStaff:"Saat ini tidak ada staf lini", lvDemo:"Demo", lvNowBtn:"⟲ Kembali ke sekarang", lvEdit:"✏️ Ubah tabel waktu", lvEdT:"🕗 Tabel waktu (yang dialirkan di lini)", lvStart:"Mulai", lvName:"Yang dialirkan", lvColor:"Warna", lvMemo:"Persiapan / catatan", lvAdd:"➕ Tambah baris", lvSave:"💾 Simpan", lvCancel:"Batal", lvLoop:"Waktu 1 putaran (menit)", lvSample:"Contoh", lvHint:"Baris dengan \"Yang dialirkan\" kosong = \"Berhenti\".", lvSampleNote:"Sekarang ini tabel contoh. Ganti saat daftar asli datang.", lvDup:"Ada 2 waktu mulai yang sama: {t}", lvSaved:"Tabel waktu disimpan", lvEmpty:"Belum ada tabel waktu. Isi dengan \"✏️ Ubah tabel waktu\"", lvZ:["🚿 Degreasing", "💧 Bilas", "🛡 Anti karat", "🔥 Oven", "❄️ Pendingin"], tjSetsubi:'Peralatan', dutyIn:'👋 Mulai kerja: {n}', dutyOut:'🙇 Terima kasih, selesai kerja: {n}', nameSep:', ', tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
        editing:'✏️ Mode edit: seret untuk pindah / sudut kuning untuk ubah ukuran / × untuk hapus', selT:'🎯 Blok terpilih',
        dup:'📄 Salin', del:'🗑 Hapus', addT:'➕ Tambah blok', addH:'Tekan warna untuk menambah di tengah layar',
        toolT:'💾 Simpan & bagi', exp:'⬇ Simpan file', imp:'⬆ Buka file', print:'🖨 Cetak', reset:'Reset',
@@ -368,7 +450,7 @@ const I18N = {
        ship:['08:00 Kirim panel → kembali 10:00 bawa material panel. Setelah kirim, pindahkan stok panel ke jalur kirim panel',
              '08:00 BC rit 1 (sudah di jalur kirim)','Lewat 10:00 BC rit 2 (jalur kirim)','10:00 Kirim Niytec (disiapkan shift malam)',
              '18:00 BC rit 3 (taruh di tempat sementara; rit 1 ada di jalur kirim)','19:00 Kirim Niytec (siang siapkan, malam cek)','21:00 BC rit 4 (taruh di depan rit 1)'] },
-  ne:{ dutyIn:"👋 काम सुरु: {n}",
+  ne:{ lvLeftH:"{h} घण्टा {m} मिनेटपछि परिवर्तन", lvTitle:"एक नजरमा कामको समयरेखा", lvBack:"✕ फर्कनुहोस्", lvNow:"अहिले बगिरहेको", lvTodo:"गर्ने काम", lvNext:"अर्को तयारी", lvLeft:"{m} मिनेटपछि परिवर्तन", lvStop:"रोकिएको", lvTodoIn:"{p} झुण्ड्याउने", lvTodoOut:"तयार सामान झार्ने", lvTodoPat:"लाइन हेर्ने", lvPrep:"अर्को {p} को तयारी", lvNoStaff:"अहिले लाइन कर्मचारी छैनन्", lvDemo:"डेमो", lvNowBtn:"⟲ अहिलेमा फर्कनुहोस्", lvEdit:"✏️ समय तालिका सच्याउनुहोस्", lvEdT:"🕗 समय तालिका (लाइनमा पठाउने)", lvStart:"सुरु", lvName:"पठाउने सामान", lvColor:"रङ", lvMemo:"तयारी / टिप्पणी", lvAdd:"➕ पङ्क्ति थप्नुहोस्", lvSave:"💾 सुरक्षित", lvCancel:"रद्द", lvLoop:"एक फेरोको समय (मिनेट)", lvSample:"नमुना", lvHint:"\"पठाउने सामान\" खाली भएको पङ्क्ति = \"रोकिएको\"।", lvSampleNote:"अहिले यो नमुना तालिका हो। वास्तविक सूची आएपछि बदल्नुहोस्।", lvDup:"उही सुरु समय दुई पटक छ: {t}", lvSaved:"समय तालिका सुरक्षित भयो", lvEmpty:"समय तालिका छैन। \"✏️ समय तालिका सच्याउनुहोस्\" बाट हाल्नुहोस्", lvZ:["🚿 डिग्रिजिङ", "💧 पखाल्ने", "🛡 खिया रोक्ने", "🔥 सुकाउने भट्टी", "❄️ चिस्याउने"], dutyIn:"👋 काम सुरु: {n}",
        dutyOut:"🙇 धन्यवाद, काम सकियो: {n}",
        nameSep:", ",
        tj:"📋 कार्य विधि",
@@ -448,7 +530,7 @@ const I18N = {
        liftNG:"फोर्कलिफ्ट जान सक्दैन (बाटो बन्द छ)",
        roleEdT:"भूमिकाको नाम (खाली = सुरुको नाम)",
        shipTitleH:"शीर्षक (खाली = सुरुको नाम)" },
-  en:{ tjSetsubi:'Equipment', dutyIn:'👋 Clocked in: {n}', dutyOut:'🙇 Good work today: {n}', nameSep:', ', tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
+  en:{ lvLeftH:"Change in {h} h {m} min", lvTitle:"Work timeline at a glance", lvBack:"✕ Back", lvNow:"Now on the line", lvTodo:"To do", lvNext:"Next changeover", lvLeft:"Change in {m} min", lvStop:"Stopped", lvTodoIn:"Hang {p}", lvTodoOut:"Take off finished goods", lvTodoPat:"Patrol the line", lvPrep:"Get {p} ready next", lvNoStaff:"No line staff at this time", lvDemo:"Demo", lvNowBtn:"⟲ Back to now", lvEdit:"✏️ Edit time table", lvEdT:"🕗 Time table (what runs on the line)", lvStart:"Start", lvName:"Product", lvColor:"Color", lvMemo:"Prep / note", lvAdd:"➕ Add row", lvSave:"💾 Save", lvCancel:"Cancel", lvLoop:"Time per loop (min)", lvSample:"Sample", lvHint:"A row with an empty \"Product\" means \"Stopped\".", lvSampleNote:"This is a sample table now. Replace it when the real list arrives.", lvDup:"The same start time appears twice: {t}", lvSaved:"Time table saved", lvEmpty:"No time table yet. Add it with \"✏️ Edit time table\"", lvZ:["🚿 Degrease", "💧 Rinse", "🛡 Rust prevent", "🔥 Dryer", "❄️ Cooling"], tjSetsubi:'Equipment', dutyIn:'👋 Clocked in: {n}', dutyOut:'🙇 Good work today: {n}', nameSep:', ', tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
        editing:'✏️ Editing: drag to move / yellow corner to resize / × to delete. Press "Done" when finished', selT:'🎯 Selected block',
        dup:'📄 Copy', del:'🗑 Delete', addT:'➕ Add block', addH:'Tap a color to add it in the middle of the screen',
        toolT:'💾 Save & share', exp:'⬇ Save to file', imp:'⬆ Load file', print:'🖨 Print', reset:'Reset',
@@ -737,6 +819,7 @@ $('stage').addEventListener('pointerdown', e => {
   if (!el) { if (editing) { selId = null; renderBlocks(); } return; }
   const b = S.blocks.find(x => x.id == el.dataset.id);
   if (!editing) {                                     // ふだんはタップで名前を表示（小さい置き場も読める）
+    if (b.cat === 'line') { openLV(); return; }       // 脱脂ラインはタップでラインの中の画面（時間ごとに何を流すか）
     if (b.label) toast(`${b.label.replace(/\n/g,'')}（${catOf(b)[lang]}）`);
     return;
   }
@@ -1312,7 +1395,8 @@ function importFile(inp) {
     if (!Array.isArray(d.blocks)) throw 0;           // 違うファイルは読まない（ポカヨケ）
     pushUndo(); S = {blocks:d.blocks, mascots:Array.isArray(d.mascots) ? d.mascots : S.mascots,
                      ship: d.ship && typeof d.ship === 'object' ? d.ship : S.ship,
-                     names: d.names && typeof d.names === 'object' ? d.names : S.names, rev:+d.rev || 0};
+                     names: d.names && typeof d.names === 'object' ? d.names : S.names,
+                     plan: d.plan && Array.isArray(d.plan.slots) ? d.plan : S.plan, rev:+d.rev || 0};
     uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1; migrate();
     uid = Math.max(0, ...S.blocks.map(b=>+b.id||0), ...S.mascots.map(m=>+m.id||0)) + 1;
     live.clear(); save(); renderBlocks(); renderMascots(); fit(); toast(T().loaded);
@@ -1320,7 +1404,7 @@ function importFile(inp) {
 }
 function resetAll() {
   if (!confirm(T().cReset)) return;
-  pushUndo(); uid = 1; S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV, ship:S.ship, names:S.names}; live.clear(); selId = null;
+  pushUndo(); uid = 1; S = {blocks:mkBlocks(), mascots:mkMascots(), rev:REV, ship:S.ship, names:S.names, plan:S.plan}; live.clear(); selId = null;
   save(); renderBlocks(); renderMascots(); fit();
 }
 
@@ -1699,7 +1783,7 @@ function toggleTj(ev) {
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#tjMenu') && !e.target.closest('#bTj')) $('tjMenu').classList.remove('show');
 });
-function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} renderTexts(); renderMsList(); }
+function setLang(l) { lang = l; try { localStorage.setItem('dasshi_lang', l); } catch(e) {} renderTexts(); renderMsList(); lvTexts(); if (LV.open) renderLV(true); }
 
 /* ===== 起動 ===== */
 $('lang').value = lang;
@@ -1707,6 +1791,179 @@ renderTexts(); renderBlocks(); renderMascots();
 setTimeout(fit, 30);
 window.addEventListener('resize', () => clearTimeout(window._r) || (window._r = setTimeout(fit, 200)));
 requestAnimationFrame(tick);
+/* ===== ライン内タイムライン（脱脂ラインをタップ → ラインの中の画面。時間ごとに何を流すかを一目で） =====
+   時間の表は S.plan = {loopMin, sample, slots:[{t:'08:00', name:'パネル', cat:'material', memo:''}]}
+   ・帯の色：コンベアの各場所に「いつ掛けたものか」を1周の時間で逆算して、その時間の製品の色にする（切替のまざりも見える）
+   ・ハンガーは見やすい速さで回す（本当の速さではない）。色はその場所の帯の色 */
+const LV_VB = {w:1000, h:460};
+const LV_PATH = 'M700,90 L770,90 A140,140 0 0 1 770,370 L230,370 A140,140 0 0 1 230,90 Z';   // 時計回り。始め＝投入
+const LV_HANGERS = 28, LV_VIS_LOOP = 60;          // ハンガーの数、見た目の1周（秒）
+const LV_ZONES = [0.13, 0.30, 0.45, 0.575, 0.69];   // 脱脂・水洗・防錆・乾燥炉・冷却の文字の場所
+const LV = {open:false, demo:null, demoAt:0, raf:0, len:0, band:'', staff:[], path:null};
+const defPlan = () => ({loopMin:22, sample:true, slots:[
+  {t:'08:00', name:'パネル出荷向け', cat:'material', memo:'パネル素材を投入バッファへ'},
+  {t:'10:00', name:'BC向け2便', cat:'shipFin', memo:'BC用の台車を準備'},
+  {t:'12:00', name:'ニイテック', cat:'empty', memo:''},
+  {t:'17:00', name:'', cat:'other', memo:''},
+  {t:'18:00', name:'BC向け3便', cat:'charger', memo:'一時置き場をあける'},
+  {t:'21:00', name:'BC向け4便', cat:'shipFin', memo:'1便の前に置く'}]});
+const plan = () => (S.plan && Array.isArray(S.plan.slots)) ? S.plan : (S.plan = defPlan());
+const slotColor = s => !s || !s.name ? '#475569' : (CATS[s.cat] || CATS.other).bg;
+const slotName = s => !s || !s.name ? T().lvStop : s.name;
+const lvLeftTxt = m => { m = Math.ceil(m); const t = T(); return m >= 60 ? t.lvLeftH.replace('{h}', Math.floor(m / 60)).replace('{m}', m % 60) : t.lvLeft.replace('{m}', m); };
+const lvNowMin = () => { const d = new Date(); return LV.demo !== null ? LV.demo : d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+// その時刻に流れているもの（日をまたいでも、前の日の最後の行が続く）
+function slotAt(min) {
+  const sl = plan().slots; if (!sl.length) return {i:-1};
+  const m = ((min % 1440) + 1440) % 1440; let i = sl.length - 1;
+  for (let k = 0; k < sl.length; k++) if (toMin(sl[k].t) <= m) i = k;
+  const st = toMin(sl[i].t), nx = sl[(i + 1) % sl.length], en = toMin(nx.t);
+  const dur = sl.length === 1 ? 1440 : ((en - st + 1440) % 1440 || 1440), pas = (m - st + 1440) % 1440;
+  return {i, s:sl[i], next:nx, ni:(i + 1) % sl.length, left:Math.max(0, dur - pas), pct:Math.min(1, pas / dur)};
+}
+function openLV() {
+  if (editing) return;
+  LV.open = true; LV.demo = null; $('lv').hidden = false; renderLV(true); lvLoop();
+}
+function closeLV() { LV.open = false; $('lv').hidden = true; cancelAnimationFrame(LV.raf); $('lvEd').hidden = true; }
+function renderLV(full) {
+  const t = T(), now = lvNowMin(), c = slotAt(now), sl = plan().slots;
+  $('lvTitle').textContent = t.lvTitle; $('lvBack').textContent = t.lvBack; $('lvEditB').textContent = t.lvEdit;
+  $('lvNowB').textContent = t.lvNowBtn; $('lvSample').textContent = t.lvSample; $('lvSample').hidden = !plan().sample;
+  const hhmm = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+  $('lvClock').textContent = hhmm(now); $('lvDemoTag').textContent = t.lvDemo; $('lvDemoTag').hidden = LV.demo === null;
+  if (document.activeElement !== $('lvRange')) $('lvRange').value = Math.floor(now / 15) * 15 % 1440;
+  if (c.i < 0) {
+    $('lvChips').innerHTML = `<div class="lvEmpty">${esc(t.lvEmpty)}</div>`;
+    ['lvNowBox','lvTodoBox','lvNextBox'].forEach(id => $(id).innerHTML = ''); drawBand(); return;
+  }
+  // タイムライン（今＋次の4つ）
+  let html = '';
+  for (let k = 0; k < Math.min(5, sl.length); k++) {
+    const i = (c.i + k) % sl.length, s = sl[i], cur = k === 0;
+    html += `<div class="lvChip${cur ? ' cur' : ''}" style="--c:${slotColor(s)}"><b>${esc(hm(s.t))}</b><span>${esc(slotName(s))}</span>` +
+      (cur ? `<i class="lvGauge"><i style="width:${Math.round(c.pct * 100)}%"></i></i><small>${esc(lvLeftTxt(c.left))}</small>` : '') + `</div>` +
+      (k < Math.min(5, sl.length) - 1 ? '<em class="lvArr">›</em>' : '');
+  }
+  $('lvChips').innerHTML = html;
+  $('lvNowBox').innerHTML = `<h4>${esc(t.lvNow)}</h4><div class="lvSw" style="background:${slotColor(c.s)}">${c.s.name ? '📦' : '⏸'}</div>` +
+    `<b>${esc(slotName(c.s))}</b><small>${esc(hm(c.s.t))} – ${esc(hm(c.next.t))}</small>`;
+  // やること（いま働いているラインスタッフの名前つき）
+  const mins = new Date().getHours() * 60 + new Date().getMinutes(), at = LV.demo !== null ? Math.floor(LV.demo) : mins;
+  const who = r => S.mascots.filter(m => m.kind === 'man' && (m.role || 'patrol') === r && onDuty(m, at)).map(m => m.name || '？').join(t.nameSep);
+  const soon = c.left <= 15 && c.next.name && c.next !== c.s;
+  const row = (ic, r, txt, extra) => `<li><span class="lvIc">${ic}</span><b>${esc(roleName(r))}</b><span class="lvWho">${esc(who(r))}</span><br>${esc(txt)}${extra || ''}</li>`;
+  const anyone = S.mascots.some(m => m.kind === 'man' && onDuty(m, at));
+  $('lvTodoBox').innerHTML = `<h4>${esc(t.lvTodo)}</h4>` + (anyone ? '<ul>' +
+    row('🪝', 'in', c.s.name ? t.lvTodoIn.replace('{p}', c.s.name) : t.lvStop, soon ? `<em class="lvSoon">→ ${esc(t.lvPrep.replace('{p}', c.next.name))}</em>` : '') +
+    row('📤', 'out', t.lvTodoOut) + row('👀', 'patrol', t.lvTodoPat) + '</ul>' : `<p class="lvNo">${esc(t.lvNoStaff)}</p>`);
+  // 次の段取り（10分前から黄色で点滅＝アンドン）
+  $('lvNextBox').className = 'lvBox lvNext' + (c.left <= 10 && c.next !== c.s ? ' alert' : '');
+  $('lvNextBox').innerHTML = `<h4>${esc(t.lvNext)} ⚠️</h4><b>⏰ ${esc(hm(c.next.t))}〜 ${esc(slotName(c.next))}</b>` +
+    (c.next.memo ? `<small>${esc(c.next.memo)}</small>` : '') + `<small class="lvLeftS">${esc(lvLeftTxt(c.left))}</small>`;
+  drawBand(full);
+  const key = S.mascots.filter(m => m.kind === 'man' && onDuty(m, at)).map(m => m.id + (m.role || '')).join();
+  if (full || key !== LV.staffKey) { LV.staffKey = key; placeStaff(at); }   // 交代したらキャラクターも入れかえる
+}
+// コンベアの帯：その場所のハンガーを掛けた時刻 = 今 − 場所×1周の時間
+function drawBand(force) {
+  const p = LV.path; if (!p) return;
+  const N = 90, loop = +plan().loopMin || 22, now = lvNowMin(), key = Math.floor(now * 4) + '|' + loop + '|' + JSON.stringify(plan().slots);
+  if (!force && key === LV.band) return; LV.band = key;
+  let d = '';
+  for (let i = 0; i < N; i++) {
+    const a = p.getPointAtLength(LV.len * i / N), b = p.getPointAtLength(LV.len * (i + 1) / N);
+    const s = slotAt(now - loop * (i + .5) / N).s;
+    d += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${slotColor(s)}"/>`;
+  }
+  $('lvBand').innerHTML = d;
+}
+function bandColorAt(f) { const loop = +plan().loopMin || 22; return slotColor(slotAt(lvNowMin() - loop * f).s); }
+// キャラクター：投入は投入口のそば、取出しは取出し口のそば、巡回はコンベアの内側を歩く
+function placeStaff(at) {
+  const box = $('lvStaff'); box.innerHTML = ''; LV.staff = [];
+  const on = S.mascots.filter(m => m.kind === 'man' && onDuty(m, at)), cnt = {};
+  on.forEach(m => {
+    const r = m.role || 'patrol', k = cnt[r] = (cnt[r] ?? -1) + 1, el = document.createElement('div');
+    el.className = 'ms lvMs ' + (r === 'patrol' ? 'walk' : 'work'); el.innerHTML = mascotSVG(m) + `<span class="lvTag">${esc(m.name || '？')}</span>`;
+    box.appendChild(el);
+    const pos = r === 'in' ? {x:700 + k * 46, y:150} : r === 'out' ? {x:300 - k * 46, y:150} : null;
+    LV.staff.push({el, r, pos, f:(k * 0.37) % 1, dir:1});
+  });
+}
+function lvLoop(ts) {
+  if (!LV.open) return;
+  LV.raf = requestAnimationFrame(lvLoop);
+  const sec = (ts || performance.now()) / 1000, p = LV.path;
+  if (LV.demo !== null && Date.now() - LV.demoAt > 60000) { LV.demo = null; renderLV(true); }   // さわらないと今にもどる（ポカヨケ）
+  if (!lvLoop.last || sec - lvLoop.last > 1) { lvLoop.last = sec; renderLV(false); }
+  // ハンガー
+  const hs = $('lvHang').children;
+  for (let i = 0; i < hs.length; i++) {
+    const f = ((i / LV_HANGERS) + sec / LV_VIS_LOOP) % 1, pt = p.getPointAtLength(LV.len * f);
+    hs[i].setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+    hs[i].lastChild.setAttribute('fill', bandColorAt(f));
+  }
+  // キャラクター（％で置く。足もとがその点に来る）
+  LV.staff.forEach(s => {
+    let x, y;
+    if (s.pos) { x = s.pos.x; y = s.pos.y; }
+    else { s.f = (s.f + 0.00012 * s.dir) % 1; const pt = p.getPointAtLength(LV.len * s.f); x = 500 + (pt.x - 500) * .72; y = 230 + (pt.y - 230) * .6;
+      const nx = p.getPointAtLength(LV.len * ((s.f + .002) % 1)); s.el.classList.toggle('left', nx.x < pt.x); }
+    s.el.style.left = (x / LV_VB.w * 100) + '%'; s.el.style.top = (y / LV_VB.h * 100) + '%';
+  });
+}
+function lvSetDemo(v) { LV.demo = +v; LV.demoAt = Date.now(); renderLV(true); }
+function lvNow() { LV.demo = null; renderLV(true); }
+function lvTexts() {   // コンベアの文字（言語で変わる）
+  const t = T(), p = LV.path; if (!p) return;
+  $('lvZones').innerHTML = LV_ZONES.map((f, i) => { const pt = p.getPointAtLength(LV.len * f);
+    let x = 500 + (pt.x - 500) * 1.12, y = 230 + (pt.y - 230) * 1.3, anc = 'middle';
+    if (pt.x > 820) { x = 845; y = pt.y; anc = 'end'; } else if (pt.x < 180) { x = 158; y = pt.y; anc = 'start'; }   // 左右のはしは、コンベアの内側に出す（重ならない）
+    return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="${anc}">${esc(t.lvZ[i])}</text>`; }).join('') +
+    `<text class="lvPt" x="700" y="48">⬇ ${esc(roleName('in'))}</text><text class="lvPt" x="300" y="48">⬆ ${esc(roleName('out'))}</text>`;
+}
+/* ----- 時間の表を直す（行ごと：始め・流すもの・色・準備メモ） ----- */
+function openLvEd() {
+  const t = T(), pl = plan();
+  $('lvEdT').textContent = t.lvEdT; $('lvLoopL').textContent = t.lvLoop; $('lvAddB').textContent = t.lvAdd; $('lvSaveB').textContent = t.lvSave; $('lvCancelB').textContent = t.lvCancel;
+  $('lvEdHint').textContent = t.lvHint + (pl.sample ? '　' + t.lvSampleNote : '');
+  $('lvLoopI').value = pl.loopMin || 22;
+  $('lvRows').innerHTML = `<tr><th>${esc(t.lvStart)}</th><th>${esc(t.lvName)}</th><th>${esc(t.lvColor)}</th><th>${esc(t.lvMemo)}</th><th></th></tr>`;
+  pl.slots.forEach(s => lvAddRow(s));
+  $('lvEd').hidden = false;
+}
+function lvAddRow(s) {
+  s = s || {t:'08:00', name:'', cat:'material', memo:''};
+  const tr = document.createElement('tr');
+  const catOpts = Object.entries(CATS).filter(([k]) => !['wall','pillar','aisle'].includes(k))
+    .map(([k, c]) => `<option value="${k}"${k === s.cat ? ' selected' : ''} style="background:${c.bg};color:${c.fg}">${esc(c[lang])}</option>`).join('');
+  tr.innerHTML = `<td><select class="lvT">${timeOpts(s.t)}</select></td><td><input class="lvN" value="${esc(s.name)}"></td>` +
+    `<td><span class="lvDot"></span><select class="lvC">${catOpts}</select></td><td><input class="lvM" value="${esc(s.memo || '')}"></td>` +
+    `<td><button class="mini del" type="button">×</button></td>`;
+  const dot = () => tr.querySelector('.lvDot').style.background = (CATS[tr.querySelector('.lvC').value] || CATS.other).bg;
+  tr.querySelector('.lvC').onchange = dot; dot();
+  tr.querySelector('button').onclick = () => tr.remove();
+  $('lvRows').appendChild(tr);
+}
+function saveLvEd() {
+  const t = T(), rows = [...$('lvRows').querySelectorAll('tr')].slice(1).map(tr => ({
+    t:tr.querySelector('.lvT').value, name:tr.querySelector('.lvN').value.trim(), cat:tr.querySelector('.lvC').value, memo:tr.querySelector('.lvM').value.trim()}));
+  const seen = {};
+  for (const r of rows) { if (seen[r.t]) { toast(t.lvDup.replace('{t}', hm(r.t))); return; } seen[r.t] = 1; }   // 同じ時間が2つ → 止めて知らせる
+  rows.sort((a, b) => toMin(a.t) - toMin(b.t));
+  S.plan = {loopMin:Math.max(5, Math.min(120, +$('lvLoopI').value || 22)), sample:false, slots:rows};
+  save(); $('lvEd').hidden = true; LV.band = ''; renderLV(true); toast(t.lvSaved);
+}
+function initLV() {
+  LV.path = $('lvPath'); LV.len = LV.path.getTotalLength();
+  $('lvHang').innerHTML = Array.from({length:LV_HANGERS}, () =>
+    '<g><path d="M0,0 v9" stroke="#cbd5e1" stroke-width="2.5"/><circle r="3.5" fill="#e2e8f0"/><rect x="-10" y="9" width="20" height="16" rx="3" stroke="rgba(0,0,0,.4)" stroke-width="1.5"/></g>').join('');
+  $('lvRange').oninput = e => lvSetDemo(e.target.value);
+  lvTexts();
+}
+initLV();
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && LV.open) { if (!$('lvEd').hidden) $('lvEd').hidden = true; else closeLV(); } });
 // 画面のファイルをタブレットに入れておく（ネットなしでも開ける。sw.js）。https のときだけ
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
   navigator.serviceWorker.register('sw.js').catch(() => {});
