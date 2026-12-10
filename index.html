@@ -182,6 +182,13 @@
               box-shadow:inset 0 -4px 0 rgba(0,0,0,.25); }
   #tjMenu a b { font-size:30px; line-height:1; }
   #tjMenu a:active { transform:translateY(2px); box-shadow:none; }
+  /* 全部の端末へ送信（合言葉の入力） */
+  #sendDlg { position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:12px; }
+  #sendDlg[hidden] { display:none; }
+  #sendDlg > div { width:min(440px,100%); background:#1f2937; border:3px solid #10b981; border-radius:16px; padding:16px; }
+  #sendDlg h3 { margin:0 0 6px; color:#6ee7b7; } #sendDlg label { display:block; font-size:14px; color:#cbd5e1; margin:8px 0 4px; }
+  #sendDlg input { width:100%; font-size:16px; padding:9px 10px; border-radius:8px; border:1px solid #374151; background:#0b1020; color:#fff; font-family:inherit; }
+  #sendDlg .row { margin-top:12px; }
   /* ===== ライン内タイムライン（全面） ===== */
   #lv { position:fixed; inset:0; z-index:80; background:radial-gradient(circle at 50% 30%,#1e293b,#0b1020 70%); display:flex; flex-direction:column; overflow:auto; }
   #lv[hidden], #lvEd[hidden] { display:none; }
@@ -265,7 +272,7 @@
   }
   /* 印刷：レイアウト図だけを出す */
   @media print {
-    header, aside, #editBar, #toast, #tjMenu, #lv, #lvEd, .ms, .cnt, .hg, .cvLayer .tag { display:none !important; }
+    header, aside, #editBar, #toast, #tjMenu, #lv, #lvEd, #sendDlg, .ms, .cnt, .hg, .cvLayer .tag { display:none !important; }
     body, #view { background:#fff; overflow:visible; height:auto; }
     #stage { box-shadow:none; }
   }
@@ -319,6 +326,8 @@
         <button class="mini del" onclick="resetAll()" id="t-reset"></button></div>
       <input type="file" id="imp" accept=".json" style="display:none" onchange="importFile(this)">
       <p class="hint" id="t-toolH"></p>
+      <div class="row"><button class="mini add" onclick="openSend()" id="t-sendB"></button></div>
+      <p class="hint" id="syncInfo"></p>
     </div>
     <!-- いつでも出る -->
     <div class="panel">
@@ -367,6 +376,13 @@
 <div id="toast"></div>
 <!-- 作業手順：工程を選ぶと tejun.html（別ファイル）で手順書を出す -->
 <div id="tjMenu"></div>
+<!-- 全部の端末へ送信（合言葉） -->
+<div id="sendDlg" hidden><div>
+  <h3 id="t-sendT"></h3><p class="hint" id="t-sendQ"></p>
+  <label for="sendKey" id="t-sendKeyL"></label>
+  <input id="sendKey" type="password" autocomplete="off" onkeydown="if (event.key === 'Enter') doSend()">
+  <div class="row"><button class="mini add" id="sendGo" onclick="doSend()"></button><button class="mini gray" id="t-sendNo" onclick="closeSend()"></button></div>
+</div></div>
 <!-- ライン内タイムライン（脱脂ラインをタップで全面に出る） -->
 <div id="lv" hidden>
   <div class="lvHead"><button class="btn" id="lvBack" onclick="closeLV()"></button><h2 id="lvTitle"></h2><span class="lvTag2" id="lvSample"></span>
@@ -426,7 +442,7 @@ const CATS = {
 
 /* ===== 画面の言葉 ===== */
 const I18N = {
-  ja:{ lvLeftH:"あと{h}時間{m}分で切替", lvTitle:"一目でわかる作業タイムライン", lvBack:"✕ 戻る", lvNow:"今ながれているもの", lvTodo:"やること", lvNext:"次の段取り", lvLeft:"あと{m}分で切替", lvStop:"休止", lvTodoIn:"{p} を掛ける", lvTodoOut:"完成品を降ろす", lvTodoPat:"ラインを見回る", lvPrep:"次は {p} の準備", lvNoStaff:"今の時間は、ラインスタッフがいません", lvDemo:"デモ", lvNowBtn:"⟲ 今にもどる", lvEdit:"✏️ 時間の表を直す", lvEdT:"🕗 時間の表（ラインに流すもの）", lvStart:"始め", lvName:"流すもの", lvColor:"色", lvMemo:"準備・メモ", lvAdd:"➕ 行を足す", lvSave:"💾 保存", lvCancel:"やめる", lvLoop:"1周の時間（分）", lvSample:"サンプル", lvHint:"「流すもの」が空欄の行は「休止」になります。", lvSampleNote:"今はサンプルの表です。一覧が届いたら入れかえてください。", lvDup:"同じ始めの時間が2つあります：{t}", lvSaved:"時間の表を保存しました", lvEmpty:"時間の表がありません。「✏️ 時間の表を直す」で入れてください", lvZ:["🚿 脱脂", "💧 水洗", "🛡 防錆", "🔥 乾燥炉", "❄️ 冷却"], tjSetsubi:'設備', dutyIn:'👋 出勤：{n}', dutyOut:'🙇 おつかれさま：{n}', nameSep:'・', tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
+  ja:{ sendB:"📡 全部の端末へ送信", sendT:"📡 全部の端末へ送信", sendQ:"この端末のデータ（配置・スタッフ・時間の表・出荷時間の文）を、全部の端末に送ります。ほかの端末は、Wi-Fi につながったときに、このデータに切りかわります。", sendKeyL:"送信の合言葉", sendGo:"📡 送信", sendNo:"やめる", sendConfirm:"全部の端末のデータが、この端末のデータに切りかわります。送信しますか？", sendOk:"📡 全部の端末へ送信しました", sendNg:"合言葉がちがいます", sendNoKey:"GAS に送信の合言葉（SEND_KEY）が設定されていません", sendLock:"まちがいが多いので、10分ほど待ってください", sendBig:"データが大きすぎて送れません", sendBad:"送信できませんでした", sendNet:"つながりません。Wi-Fi を確かめてください", sendNoUrl:"先に「📋 作業手順」→ ⚙ で GAS の URL を入れてください", recvOk:"📡 新しいデータを受け取りました", recvWait:"新しいデータがあります。編集が終わったら受け取ります", syncInfo:"最後に送った・受け取ったデータ：", lvLeftH:"あと{h}時間{m}分で切替", lvTitle:"一目でわかる作業タイムライン", lvBack:"✕ 戻る", lvNow:"今ながれているもの", lvTodo:"やること", lvNext:"次の段取り", lvLeft:"あと{m}分で切替", lvStop:"休止", lvTodoIn:"{p} を掛ける", lvTodoOut:"完成品を降ろす", lvTodoPat:"ラインを見回る", lvPrep:"次は {p} の準備", lvNoStaff:"今の時間は、ラインスタッフがいません", lvDemo:"デモ", lvNowBtn:"⟲ 今にもどる", lvEdit:"✏️ 時間の表を直す", lvEdT:"🕗 時間の表（ラインに流すもの）", lvStart:"始め", lvName:"流すもの", lvColor:"色", lvMemo:"準備・メモ", lvAdd:"➕ 行を足す", lvSave:"💾 保存", lvCancel:"やめる", lvLoop:"1周の時間（分）", lvSample:"サンプル", lvHint:"「流すもの」が空欄の行は「休止」になります。", lvSampleNote:"今はサンプルの表です。一覧が届いたら入れかえてください。", lvDup:"同じ始めの時間が2つあります：{t}", lvSaved:"時間の表を保存しました", lvEmpty:"時間の表がありません。「✏️ 時間の表を直す」で入れてください", lvZ:["🚿 脱脂", "💧 水洗", "🛡 防錆", "🔥 乾燥炉", "❄️ 冷却"], tjSetsubi:'設備', dutyIn:'👋 出勤：{n}', dutyOut:'🙇 おつかれさま：{n}', nameSep:'・', tj:'📋 作業手順', tjKake:'掛け', tjKensa:'検査', tjLift:'リフト', tjShuka:'集荷', title:'脱脂レイアウト図', lfT:'🚜 リフト', lfAdd:'➕ リフト追加', lfH:'荷物を置いていない床＝リフト走行エリアを走ります。タップで名前', liftArea:'リフト走行エリア（何も置いていない床）', cells:'マス', newLift:'リフト',  edit:'✏️ 編集', editOn:'✅ 編集おわり', undo:'戻す', fit:'全体',
        editing:'✏️ 編集中：マス目に沿って移動／黄色い角でサイズ変更／× で削除。終わったら「編集おわり」', selT:'🎯 選んだブロック',
        dup:'📄 コピー', del:'🗑 削除', addT:'➕ ブロックを追加', addH:'色を押すと画面の真ん中に追加されます',
        toolT:'💾 保存・共有', exp:'⬇ ファイルに保存', imp:'⬆ ファイルを読込', print:'🖨 印刷', reset:'初期化',
@@ -438,7 +454,7 @@ const I18N = {
        ship:['8時 パネル出荷 → 10時に戻ってパネル素材を引いてくる。出荷後、パネル在庫をパネル出荷レーンへ移動',
              '8時 BC向け1便（出荷レーンに置いてある）','10時すぎ BC向け2便（出荷レーン）','10時 ニイテック出荷（夜勤で準備）',
              '18時 BC向け3便（一時置き場に置く。出荷レーンには1便が置いてある）','19時 ニイテック出荷（昼が準備・夜が確認）','21時 BC向け4便（1便の前に置く）'] },
-  id:{ lvLeftH:"{h} jam {m} menit lagi ganti", lvTitle:"Timeline kerja sekilas", lvBack:"✕ Kembali", lvNow:"Yang sedang mengalir", lvTodo:"Yang dikerjakan", lvNext:"Persiapan berikutnya", lvLeft:"{m} menit lagi ganti", lvStop:"Berhenti", lvTodoIn:"Gantung {p}", lvTodoOut:"Turunkan barang jadi", lvTodoPat:"Patroli lini", lvPrep:"Siapkan {p} berikutnya", lvNoStaff:"Saat ini tidak ada staf lini", lvDemo:"Demo", lvNowBtn:"⟲ Kembali ke sekarang", lvEdit:"✏️ Ubah tabel waktu", lvEdT:"🕗 Tabel waktu (yang dialirkan di lini)", lvStart:"Mulai", lvName:"Yang dialirkan", lvColor:"Warna", lvMemo:"Persiapan / catatan", lvAdd:"➕ Tambah baris", lvSave:"💾 Simpan", lvCancel:"Batal", lvLoop:"Waktu 1 putaran (menit)", lvSample:"Contoh", lvHint:"Baris dengan \"Yang dialirkan\" kosong = \"Berhenti\".", lvSampleNote:"Sekarang ini tabel contoh. Ganti saat daftar asli datang.", lvDup:"Ada 2 waktu mulai yang sama: {t}", lvSaved:"Tabel waktu disimpan", lvEmpty:"Belum ada tabel waktu. Isi dengan \"✏️ Ubah tabel waktu\"", lvZ:["🚿 Degreasing", "💧 Bilas", "🛡 Anti karat", "🔥 Oven", "❄️ Pendingin"], tjSetsubi:'Peralatan', dutyIn:'👋 Mulai kerja: {n}', dutyOut:'🙇 Terima kasih, selesai kerja: {n}', nameSep:', ', tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
+  id:{ sendB:"📡 Kirim ke semua perangkat", sendT:"📡 Kirim ke semua perangkat", sendQ:"Data perangkat ini (tata letak, staf, tabel waktu, teks jam kirim) dikirim ke semua perangkat. Perangkat lain berganti ke data ini saat tersambung Wi-Fi.", sendKeyL:"Kata kunci kirim", sendGo:"📡 Kirim", sendNo:"Batal", sendConfirm:"Data semua perangkat akan diganti dengan data perangkat ini. Kirim?", sendOk:"📡 Sudah dikirim ke semua perangkat", sendNg:"Kata kunci salah", sendNoKey:"Kata kunci kirim (SEND_KEY) belum diatur di GAS", sendLock:"Terlalu banyak kesalahan. Tunggu sekitar 10 menit", sendBig:"Data terlalu besar untuk dikirim", sendBad:"Tidak bisa mengirim", sendNet:"Tidak tersambung. Periksa Wi-Fi", sendNoUrl:"Masukkan dulu URL GAS di \"📋 Prosedur Kerja\" → ⚙", recvOk:"📡 Data baru diterima", recvWait:"Ada data baru. Akan diterima setelah selesai edit", syncInfo:"Data terakhir dikirim/diterima: ", lvLeftH:"{h} jam {m} menit lagi ganti", lvTitle:"Timeline kerja sekilas", lvBack:"✕ Kembali", lvNow:"Yang sedang mengalir", lvTodo:"Yang dikerjakan", lvNext:"Persiapan berikutnya", lvLeft:"{m} menit lagi ganti", lvStop:"Berhenti", lvTodoIn:"Gantung {p}", lvTodoOut:"Turunkan barang jadi", lvTodoPat:"Patroli lini", lvPrep:"Siapkan {p} berikutnya", lvNoStaff:"Saat ini tidak ada staf lini", lvDemo:"Demo", lvNowBtn:"⟲ Kembali ke sekarang", lvEdit:"✏️ Ubah tabel waktu", lvEdT:"🕗 Tabel waktu (yang dialirkan di lini)", lvStart:"Mulai", lvName:"Yang dialirkan", lvColor:"Warna", lvMemo:"Persiapan / catatan", lvAdd:"➕ Tambah baris", lvSave:"💾 Simpan", lvCancel:"Batal", lvLoop:"Waktu 1 putaran (menit)", lvSample:"Contoh", lvHint:"Baris dengan \"Yang dialirkan\" kosong = \"Berhenti\".", lvSampleNote:"Sekarang ini tabel contoh. Ganti saat daftar asli datang.", lvDup:"Ada 2 waktu mulai yang sama: {t}", lvSaved:"Tabel waktu disimpan", lvEmpty:"Belum ada tabel waktu. Isi dengan \"✏️ Ubah tabel waktu\"", lvZ:["🚿 Degreasing", "💧 Bilas", "🛡 Anti karat", "🔥 Oven", "❄️ Pendingin"], tjSetsubi:'Peralatan', dutyIn:'👋 Mulai kerja: {n}', dutyOut:'🙇 Terima kasih, selesai kerja: {n}', nameSep:', ', tj:'📋 Prosedur Kerja', tjKake:'Gantung', tjKensa:'Inspeksi', tjLift:'Forklift', tjShuka:'Pengumpulan', title:'Peta Layout Degreasing', lfT:'🚜 Forklift', lfAdd:'➕ Tambah forklift', lfH:'Lantai tanpa barang = area jalan forklift. Ketuk untuk nama', liftArea:'Area jalan forklift (lantai kosong)', cells:'kotak', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Selesai edit', undo:'Batal', fit:'Semua',
        editing:'✏️ Mode edit: seret untuk pindah / sudut kuning untuk ubah ukuran / × untuk hapus', selT:'🎯 Blok terpilih',
        dup:'📄 Salin', del:'🗑 Hapus', addT:'➕ Tambah blok', addH:'Tekan warna untuk menambah di tengah layar',
        toolT:'💾 Simpan & bagi', exp:'⬇ Simpan file', imp:'⬆ Buka file', print:'🖨 Cetak', reset:'Reset',
@@ -450,7 +466,7 @@ const I18N = {
        ship:['08:00 Kirim panel → kembali 10:00 bawa material panel. Setelah kirim, pindahkan stok panel ke jalur kirim panel',
              '08:00 BC rit 1 (sudah di jalur kirim)','Lewat 10:00 BC rit 2 (jalur kirim)','10:00 Kirim Niytec (disiapkan shift malam)',
              '18:00 BC rit 3 (taruh di tempat sementara; rit 1 ada di jalur kirim)','19:00 Kirim Niytec (siang siapkan, malam cek)','21:00 BC rit 4 (taruh di depan rit 1)'] },
-  ne:{ lvLeftH:"{h} घण्टा {m} मिनेटपछि परिवर्तन", lvTitle:"एक नजरमा कामको समयरेखा", lvBack:"✕ फर्कनुहोस्", lvNow:"अहिले बगिरहेको", lvTodo:"गर्ने काम", lvNext:"अर्को तयारी", lvLeft:"{m} मिनेटपछि परिवर्तन", lvStop:"रोकिएको", lvTodoIn:"{p} झुण्ड्याउने", lvTodoOut:"तयार सामान झार्ने", lvTodoPat:"लाइन हेर्ने", lvPrep:"अर्को {p} को तयारी", lvNoStaff:"अहिले लाइन कर्मचारी छैनन्", lvDemo:"डेमो", lvNowBtn:"⟲ अहिलेमा फर्कनुहोस्", lvEdit:"✏️ समय तालिका सच्याउनुहोस्", lvEdT:"🕗 समय तालिका (लाइनमा पठाउने)", lvStart:"सुरु", lvName:"पठाउने सामान", lvColor:"रङ", lvMemo:"तयारी / टिप्पणी", lvAdd:"➕ पङ्क्ति थप्नुहोस्", lvSave:"💾 सुरक्षित", lvCancel:"रद्द", lvLoop:"एक फेरोको समय (मिनेट)", lvSample:"नमुना", lvHint:"\"पठाउने सामान\" खाली भएको पङ्क्ति = \"रोकिएको\"।", lvSampleNote:"अहिले यो नमुना तालिका हो। वास्तविक सूची आएपछि बदल्नुहोस्।", lvDup:"उही सुरु समय दुई पटक छ: {t}", lvSaved:"समय तालिका सुरक्षित भयो", lvEmpty:"समय तालिका छैन। \"✏️ समय तालिका सच्याउनुहोस्\" बाट हाल्नुहोस्", lvZ:["🚿 डिग्रिजिङ", "💧 पखाल्ने", "🛡 खिया रोक्ने", "🔥 सुकाउने भट्टी", "❄️ चिस्याउने"], dutyIn:"👋 काम सुरु: {n}",
+  ne:{ sendB:"📡 सबै उपकरणमा पठाउनुहोस्", sendT:"📡 सबै उपकरणमा पठाउनुहोस्", sendQ:"यो उपकरणको डाटा (लेआउट, कर्मचारी, समय तालिका, ढुवानी समयको पाठ) सबै उपकरणमा पठाइन्छ। अरू उपकरण Wi-Fi मा जोडिँदा यही डाटामा बदलिन्छन्।", sendKeyL:"पठाउने गोप्य शब्द", sendGo:"📡 पठाउनुहोस्", sendNo:"रद्द", sendConfirm:"सबै उपकरणको डाटा यो उपकरणको डाटामा बदलिन्छ। पठाउने?", sendOk:"📡 सबै उपकरणमा पठाइयो", sendNg:"गोप्य शब्द मिलेन", sendNoKey:"GAS मा पठाउने गोप्य शब्द (SEND_KEY) राखिएको छैन", sendLock:"धेरै पटक गल्ती भयो। करिब 10 मिनेट पर्खनुहोस्", sendBig:"डाटा धेरै ठूलो भएकाले पठाउन सकिँदैन", sendBad:"पठाउन सकिएन", sendNet:"जोडिन सकेन। Wi-Fi जाँच्नुहोस्", sendNoUrl:"पहिले \"📋 कार्य विधि\" → ⚙ मा GAS को URL हाल्नुहोस्", recvOk:"📡 नयाँ डाटा प्राप्त भयो", recvWait:"नयाँ डाटा छ। सम्पादन सकिएपछि प्राप्त गरिन्छ", syncInfo:"अन्तिम पटक पठाएको/पाएको डाटा: ", lvLeftH:"{h} घण्टा {m} मिनेटपछि परिवर्तन", lvTitle:"एक नजरमा कामको समयरेखा", lvBack:"✕ फर्कनुहोस्", lvNow:"अहिले बगिरहेको", lvTodo:"गर्ने काम", lvNext:"अर्को तयारी", lvLeft:"{m} मिनेटपछि परिवर्तन", lvStop:"रोकिएको", lvTodoIn:"{p} झुण्ड्याउने", lvTodoOut:"तयार सामान झार्ने", lvTodoPat:"लाइन हेर्ने", lvPrep:"अर्को {p} को तयारी", lvNoStaff:"अहिले लाइन कर्मचारी छैनन्", lvDemo:"डेमो", lvNowBtn:"⟲ अहिलेमा फर्कनुहोस्", lvEdit:"✏️ समय तालिका सच्याउनुहोस्", lvEdT:"🕗 समय तालिका (लाइनमा पठाउने)", lvStart:"सुरु", lvName:"पठाउने सामान", lvColor:"रङ", lvMemo:"तयारी / टिप्पणी", lvAdd:"➕ पङ्क्ति थप्नुहोस्", lvSave:"💾 सुरक्षित", lvCancel:"रद्द", lvLoop:"एक फेरोको समय (मिनेट)", lvSample:"नमुना", lvHint:"\"पठाउने सामान\" खाली भएको पङ्क्ति = \"रोकिएको\"।", lvSampleNote:"अहिले यो नमुना तालिका हो। वास्तविक सूची आएपछि बदल्नुहोस्।", lvDup:"उही सुरु समय दुई पटक छ: {t}", lvSaved:"समय तालिका सुरक्षित भयो", lvEmpty:"समय तालिका छैन। \"✏️ समय तालिका सच्याउनुहोस्\" बाट हाल्नुहोस्", lvZ:["🚿 डिग्रिजिङ", "💧 पखाल्ने", "🛡 खिया रोक्ने", "🔥 सुकाउने भट्टी", "❄️ चिस्याउने"], dutyIn:"👋 काम सुरु: {n}",
        dutyOut:"🙇 धन्यवाद, काम सकियो: {n}",
        nameSep:", ",
        tj:"📋 कार्य विधि",
@@ -530,7 +546,7 @@ const I18N = {
        liftNG:"फोर्कलिफ्ट जान सक्दैन (बाटो बन्द छ)",
        roleEdT:"भूमिकाको नाम (खाली = सुरुको नाम)",
        shipTitleH:"शीर्षक (खाली = सुरुको नाम)" },
-  en:{ lvLeftH:"Change in {h} h {m} min", lvTitle:"Work timeline at a glance", lvBack:"✕ Back", lvNow:"Now on the line", lvTodo:"To do", lvNext:"Next changeover", lvLeft:"Change in {m} min", lvStop:"Stopped", lvTodoIn:"Hang {p}", lvTodoOut:"Take off finished goods", lvTodoPat:"Patrol the line", lvPrep:"Get {p} ready next", lvNoStaff:"No line staff at this time", lvDemo:"Demo", lvNowBtn:"⟲ Back to now", lvEdit:"✏️ Edit time table", lvEdT:"🕗 Time table (what runs on the line)", lvStart:"Start", lvName:"Product", lvColor:"Color", lvMemo:"Prep / note", lvAdd:"➕ Add row", lvSave:"💾 Save", lvCancel:"Cancel", lvLoop:"Time per loop (min)", lvSample:"Sample", lvHint:"A row with an empty \"Product\" means \"Stopped\".", lvSampleNote:"This is a sample table now. Replace it when the real list arrives.", lvDup:"The same start time appears twice: {t}", lvSaved:"Time table saved", lvEmpty:"No time table yet. Add it with \"✏️ Edit time table\"", lvZ:["🚿 Degrease", "💧 Rinse", "🛡 Rust prevent", "🔥 Dryer", "❄️ Cooling"], tjSetsubi:'Equipment', dutyIn:'👋 Clocked in: {n}', dutyOut:'🙇 Good work today: {n}', nameSep:', ', tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
+  en:{ sendB:"📡 Send to all devices", sendT:"📡 Send to all devices", sendQ:"This device's data (layout, staff, time table, shipping notes) is sent to all devices. Other devices switch to this data when they are on Wi-Fi.", sendKeyL:"Send passphrase", sendGo:"📡 Send", sendNo:"Cancel", sendConfirm:"All devices' data will be replaced with this device's data. Send?", sendOk:"📡 Sent to all devices", sendNg:"Wrong passphrase", sendNoKey:"The send passphrase (SEND_KEY) is not set in GAS", sendLock:"Too many mistakes. Please wait about 10 minutes", sendBig:"The data is too large to send", sendBad:"Could not send", sendNet:"Cannot connect. Check the Wi-Fi", sendNoUrl:"First enter the GAS URL in \"📋 Work Steps\" → ⚙", recvOk:"📡 New data received", recvWait:"New data is waiting. It will be applied when editing ends", syncInfo:"Last sent / received data: ", lvLeftH:"Change in {h} h {m} min", lvTitle:"Work timeline at a glance", lvBack:"✕ Back", lvNow:"Now on the line", lvTodo:"To do", lvNext:"Next changeover", lvLeft:"Change in {m} min", lvStop:"Stopped", lvTodoIn:"Hang {p}", lvTodoOut:"Take off finished goods", lvTodoPat:"Patrol the line", lvPrep:"Get {p} ready next", lvNoStaff:"No line staff at this time", lvDemo:"Demo", lvNowBtn:"⟲ Back to now", lvEdit:"✏️ Edit time table", lvEdT:"🕗 Time table (what runs on the line)", lvStart:"Start", lvName:"Product", lvColor:"Color", lvMemo:"Prep / note", lvAdd:"➕ Add row", lvSave:"💾 Save", lvCancel:"Cancel", lvLoop:"Time per loop (min)", lvSample:"Sample", lvHint:"A row with an empty \"Product\" means \"Stopped\".", lvSampleNote:"This is a sample table now. Replace it when the real list arrives.", lvDup:"The same start time appears twice: {t}", lvSaved:"Time table saved", lvEmpty:"No time table yet. Add it with \"✏️ Edit time table\"", lvZ:["🚿 Degrease", "💧 Rinse", "🛡 Rust prevent", "🔥 Dryer", "❄️ Cooling"], tjSetsubi:'Equipment', dutyIn:'👋 Clocked in: {n}', dutyOut:'🙇 Good work today: {n}', nameSep:', ', tj:'📋 Work Steps', tjKake:'Hanging', tjKensa:'Inspection', tjLift:'Forklift', tjShuka:'Collection', title:'Degreasing Layout Map', lfT:'🚜 Forklifts', lfAdd:'➕ Add forklift', lfH:'Empty floor = forklift driving area. Tap for the name', liftArea:'Forklift area (empty floor)', cells:'cells', newLift:'Forklift',  edit:'✏️ Edit', editOn:'✅ Done', undo:'Undo', fit:'Fit',
        editing:'✏️ Editing: drag to move / yellow corner to resize / × to delete. Press "Done" when finished', selT:'🎯 Selected block',
        dup:'📄 Copy', del:'🗑 Delete', addT:'➕ Add block', addH:'Tap a color to add it in the middle of the screen',
        toolT:'💾 Save & share', exp:'⬇ Save to file', imp:'⬆ Load file', print:'🖨 Print', reset:'Reset',
@@ -913,6 +929,7 @@ function addBlock(cat) {
 
 /* ===== 編集モード切替 ===== */
 function toggleEdit() {
+  if (editing) setTimeout(receive, 300);   // 編集が終わったら、待っていた受け取りをする
   editing = !editing; selId = null;
   document.body.classList.toggle('editing', editing);
   if (editing) $('side').classList.remove('hide');
@@ -1741,6 +1758,7 @@ function renderTexts() {
   document.documentElement.lang = lang; document.title = t.title;
   $('t-title').textContent = t.title; $('bEdit').textContent = editing ? t.editOn : t.edit;
   $('bEdit').classList.toggle('edit-on', editing);
+  ['sendB','sendT','sendQ','sendKeyL','sendNo'].forEach(k => $('t-' + k).textContent = t[k]); $('sendGo').textContent = t.sendGo; syncInfo();
   ['undo','editing','selT','dup','del','addT','addH','toolT','exp','imp','print','reset','toolH','msT','msAdd','msH','lfT','lfAdd','lfH','pkT','pkAdd','pkH','lgT','tape','shipT','shipEdH','shipReset']
     .forEach(k => $('t-' + k).textContent = t[k]);
   $('bFit').textContent = t.fit; $('bTj').textContent = t.tj; renderTj();
@@ -1964,6 +1982,61 @@ function initLV() {
 }
 initLV();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && LV.open) { if (!$('lvEd').hidden) $('lvEd').hidden = true; else closeLV(); } });
+/* ===== 全部の端末へ送信・受け取り（GAS。手順書と同じ URL を使う） =====
+   ・送信：合言葉（GAS の SEND_KEY）が合ったときだけ、この端末のデータ（JSON 保存と同じ中身）を GAS に入れる
+   ・受け取り：開いたとき・Wi-Fi につながったとき・3分ごとに見に行き、新しければ切りかえる。編集中は終わってから */
+// 関数で書く（画面の文字を出す処理から、読みこみの途中でも呼べるように）
+function gasUrl() { try { return localStorage.getItem('dasshi_tejun_url') || ''; } catch(e) { return ''; } }
+function syncAt() { try { return localStorage.getItem('dasshi_sync_at') || ''; } catch(e) { return ''; } }
+function setSyncAt(v) { try { localStorage.setItem('dasshi_sync_at', v); } catch(e) {} syncInfo(); }
+function syncInfo() {
+  const el = $('syncInfo'); if (!el) return; const a = syncAt();
+  el.textContent = T().syncInfo + (a ? new Date(a).toLocaleString(lang === 'ja' ? 'ja-JP' : lang) : '—');
+}
+function openSend() {
+  if (!gasUrl()) { toast(T().sendNoUrl, 4000); return; }
+  $('sendKey').value = ''; $('sendDlg').hidden = false; $('sendKey').focus();
+}
+function closeSend() { $('sendDlg').hidden = true; $('sendKey').value = ''; }
+async function doSend() {
+  const t = T(), key = $('sendKey').value;
+  if (!key) { $('sendKey').focus(); return; }
+  if (!confirm(t.sendConfirm)) return;                         // 全部の端末が切りかわるので、もう一度確かめる（ポカヨケ）
+  const b = $('sendGo'); b.disabled = true;
+  try {
+    let res;
+    try { res = await (await fetch(gasUrl(), {method:'POST', body:JSON.stringify({act:'putMap', key, data:S})})).json(); }
+    catch(e) { toast(t.sendNet, 4000); return; }
+    if (!res.ok) { toast({pw:t.sendNg, nokey:t.sendNoKey, locked:t.sendLock, big:t.sendBig}[res.err] || t.sendBad, 4000); return; }
+    setSyncAt(res.at); closeSend(); toast(t.sendOk, 4000);
+  } finally { b.disabled = false; }
+}
+let recvBusy = false, recvWait = false;
+async function receive() {
+  const url = gasUrl(); if (!url || recvBusy || !navigator.onLine) return;
+  recvBusy = true;
+  try {
+    const res = await (await fetch(url, {method:'POST', body:JSON.stringify({act:'getMap'})})).json();
+    if (!res.ok || !res.at || !res.data || !Array.isArray(res.data.blocks) || res.at <= syncAt()) return;
+    if (editing || !$('lvEd').hidden || !$('sendDlg').hidden) { if (!recvWait) { recvWait = true; toast(T().recvWait, 3000); } return; }   // 編集中は終わってから
+    recvWait = false;
+    const d = res.data;
+    pushUndo();
+    S = {blocks:d.blocks, mascots:Array.isArray(d.mascots) ? d.mascots : S.mascots,
+         ship: d.ship && typeof d.ship === 'object' ? d.ship : S.ship, names: d.names && typeof d.names === 'object' ? d.names : S.names,
+         plan: d.plan && Array.isArray(d.plan.slots) ? d.plan : S.plan, rev:+d.rev || 0};
+    uid = Math.max(0, ...S.blocks.map(x => +x.id || 0), ...S.mascots.map(m => +m.id || 0)) + 1; migrate();
+    uid = Math.max(0, ...S.blocks.map(x => +x.id || 0), ...S.mascots.map(m => +m.id || 0)) + 1;
+    live.clear(); selId = null; save(); renderBlocks(); renderMascots(); renderTexts(); renderMsList(); fit();
+    if (LV.open) renderLV(true);
+    setSyncAt(res.at);
+    toast(T().recvOk + '（' + new Date(res.at).toLocaleTimeString(lang === 'ja' ? 'ja-JP' : lang, {hour:'numeric', minute:'2-digit'}) + '）', 4000);
+  } catch(e) {
+  } finally { recvBusy = false; }
+}
+window.addEventListener('online', receive);
+setInterval(receive, 180000);
+setTimeout(receive, 1500);
 // 画面のファイルをタブレットに入れておく（ネットなしでも開ける。sw.js）。https のときだけ
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
   navigator.serviceWorker.register('sw.js').catch(() => {});

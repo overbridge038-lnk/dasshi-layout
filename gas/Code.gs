@@ -9,6 +9,8 @@
  * ・パスワードは、このファイルには書きません。
  *   エディタの「プロジェクトの設定」→「スクリプト プロパティ」に PASSWORD を入れます。
  * ・tejun.html からパスワードが送られてきたときだけ、手順書を返します。
+ * ・レイアウト図の「全部の端末へ送信」：送信用の合言葉（スクリプト プロパティ SEND_KEY）が合ったときだけ、
+ *   配置などのデータを Drive のファイル（dasshi_map_share.json）に入れます。受け取り（getMap）は合言葉なし。
  *
  * このファイルは Public のリポジトリに置くので、パスワード・手順の中身・URL は書かないでください。
  */
@@ -30,11 +32,23 @@ function doGet() {
 
 function doPost(e) {
   const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('fails') || 0);
-  if (fails >= LOCK_FAILS) return out({ ok: false, err: 'locked' });
-
   let req = {};
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, err: 'bad' }); }
+  if (req.act === 'getMap') return out(getMap());          // 受け取り：合言葉なし（配置は外に出してよいと確認済み）
+
+  const fails = Number(cache.get('fails') || 0);
+  if (fails >= LOCK_FAILS) return out({ ok: false, err: 'locked' });
+  if (req.act === 'putMap') {                              // 送信：送信用の合言葉が合ったときだけ
+    const key = PropertiesService.getScriptProperties().getProperty('SEND_KEY');
+    if (!key) return out({ ok: false, err: 'nokey' });
+    if (String(req.key || '') !== key) {
+      cache.put('fails', String(fails + 1), 600);
+      Utilities.sleep(1500);
+      return out({ ok: false, err: 'pw' });
+    }
+    cache.remove('fails');
+    return out(putMap(req.data));
+  }
 
   const pw = PropertiesService.getScriptProperties().getProperty('PASSWORD');
   if (!pw) return out({ ok: false, err: 'nopw' });
@@ -45,6 +59,30 @@ function doPost(e) {
   }
   cache.remove('fails');
   return out(readDocs());
+}
+
+/* ===== 全部の端末へ送信（配置・スタッフ・時間の表・出荷時間の文など） ===== */
+const MAP_FILE = 'dasshi_map_share.json';
+function mapFile(create) {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('MAP_FILE_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (x) {} }
+  if (!create) return null;
+  const f = DriveApp.createFile(MAP_FILE, '{}', 'application/json');
+  props.setProperty('MAP_FILE_ID', f.getId());
+  return f;
+}
+function putMap(data) {
+  if (!data || !Array.isArray(data.blocks)) return { ok: false, err: 'bad' };   // 配置のデータでなければ入れない（ポカヨケ）
+  const at = new Date().toISOString(), txt = JSON.stringify({ at: at, data: data });
+  if (txt.length > 5 * 1024 * 1024) return { ok: false, err: 'big' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { mapFile(true).setContent(txt); } finally { lock.releaseLock(); }
+  return { ok: true, at: at };
+}
+function getMap() {
+  const f = mapFile(false); if (!f) return { ok: true, at: '', data: null };
+  try { const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return { ok: true, at: j.at || '', data: j.data || null }; }
+  catch (x) { return { ok: false, err: 'bad' }; }
 }
 
 /** 読むスプレッドシート：つながっているもの → なければ SHEET_ID のもの */
